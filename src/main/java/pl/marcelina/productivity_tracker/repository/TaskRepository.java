@@ -1,4 +1,7 @@
 package pl.marcelina.productivity_tracker.repository;
 
-public class TaskRepository {
+import org.springframework.data.jpa.repository.JpaRepository;
+import pl.marcelina.productivity_tracker.entity.Task;
+
+public interface TaskRepository extends JpaRepository<Task, Long> {
 }
