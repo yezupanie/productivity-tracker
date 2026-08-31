@@ -1,7 +1,7 @@
 package pl.marcelina.productivity_tracker.controller;
 
-import pl.marcelina.productivity_tracker.entity.Task;
-import pl.marcelina.productivity_tracker.repository.TaskRepository;
+import pl.marcelina.productivity_tracker.dto.task.TaskResponseDto;
+import pl.marcelina.productivity_tracker.service.TaskService;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -12,14 +12,14 @@ import java.util.List;
 @RequestMapping("/tasks")
 public class TaskController {
 
-    private final TaskRepository taskRepository;
+    private final TaskService taskService;
 
-    public TaskController(TaskRepository taskRepository) {
-        this.taskRepository = taskRepository;
+    public TaskController(TaskService taskService) {
+        this.taskService = taskService;
     }
 
     @GetMapping
-    public List<Task> getAllTasks() {
-        return taskRepository.findAll();
+    public List<TaskResponseDto> getAllTasks() {
+        return taskService.getAllTasks();
     }
 }
