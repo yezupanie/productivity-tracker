@@ -5,6 +5,8 @@ import pl.marcelina.productivity_tracker.dto.task.TaskResponseDto;
 import pl.marcelina.productivity_tracker.entity.Task;
 import pl.marcelina.productivity_tracker.mapper.TaskMapper;
 import pl.marcelina.productivity_tracker.repository.TaskRepository;
+import pl.marcelina.productivity_tracker.dto.task.TaskRequestDto;
+import pl.marcelina.productivity_tracker.exception.ResourceNotFoundException;
 
 import java.util.List;
 
@@ -22,5 +24,17 @@ public class TaskService {
         return tasks.stream()
                 .map(TaskMapper::toResponseDto)
                 .toList();
+    }
+
+    public TaskResponseDto createTask(TaskRequestDto requestDto) {
+        Task task = TaskMapper.toEntity(requestDto);
+        Task savedTask = taskRepository.save(task);
+        return TaskMapper.toResponseDto(savedTask);
+    }
+
+    public TaskResponseDto getTaskById(Long id) {
+        Task task = taskRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Nie znaleziono zadania o id " + id));
+        return TaskMapper.toResponseDto(task);
     }
 }
