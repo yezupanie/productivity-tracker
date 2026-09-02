@@ -11,6 +11,9 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import jakarta.validation.Valid;
 
 import java.util.List;
 
@@ -30,13 +33,32 @@ public class TaskController {
     }
 
     @PostMapping
-    public ResponseEntity<TaskResponseDto> createTask(@RequestBody TaskRequestDto requestDto) {
+    public ResponseEntity<TaskResponseDto> createTask(
+            @Valid @RequestBody TaskRequestDto requestDto) {
+
         TaskResponseDto responseDto = taskService.createTask(requestDto);
-        return ResponseEntity.status(HttpStatus.CREATED).body(responseDto);
+
+        return ResponseEntity
+                .status(HttpStatus.CREATED)
+                .body(responseDto);
     }
 
     @GetMapping("/{id}")
     public TaskResponseDto getTaskById(@PathVariable Long id) {
         return taskService.getTaskById(id);
+    }
+
+    @PutMapping("/{id}")
+    public TaskResponseDto updateTask(
+            @PathVariable Long id,
+            @Valid @RequestBody TaskRequestDto requestDto) {
+
+        return taskService.updateTask(id, requestDto);
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteTask(@PathVariable Long id) {
+        taskService.deleteTask(id);
+        return ResponseEntity.noContent().build();
     }
 }

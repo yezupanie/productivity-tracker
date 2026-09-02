@@ -37,4 +37,22 @@ public class TaskService {
                 .orElseThrow(() -> new ResourceNotFoundException("Nie znaleziono zadania o id " + id));
         return TaskMapper.toResponseDto(task);
     }
+
+    public TaskResponseDto updateTask(Long id, TaskRequestDto requestDto) {
+        Task task = taskRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Nie znaleziono zadania o id " + id));
+
+        task.setTitle(requestDto.title());
+        task.setDescription(requestDto.description());
+
+        Task updatedTask = taskRepository.save(task);
+        return TaskMapper.toResponseDto(updatedTask);
+    }
+
+    public void deleteTask(Long id) {
+        if (!taskRepository.existsById(id)) {
+            throw new ResourceNotFoundException("Nie znaleziono zadania o id " + id);
+        }
+        taskRepository.deleteById(id);
+    }
 }
