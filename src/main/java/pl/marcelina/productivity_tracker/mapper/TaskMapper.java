@@ -7,10 +7,13 @@ import pl.marcelina.productivity_tracker.entity.Task;
 public class TaskMapper {
 
     public static TaskResponseDto toResponseDto(Task task) {
+        Long goalId = (task.getGoal() != null) ? task.getGoal().getId() : null;
+
         return new TaskResponseDto(
                 task.getId(),
                 task.getTitle(),
-                task.getDescription()
+                task.getDescription(),
+                goalId
         );
     }
 
