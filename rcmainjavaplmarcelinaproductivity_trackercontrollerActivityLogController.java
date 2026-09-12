@@ -1,0 +1,307 @@
+[1mdiff --git a/src/main/java/pl/marcelina/productivity_tracker/controller/ActivityLogController.java b/src/main/java/pl/marcelina/productivity_tracker/controller/ActivityLogController.java[m
+[1mindex 433c0a3..0bef913 100644[m
+[1m--- a/src/main/java/pl/marcelina/productivity_tracker/controller/ActivityLogController.java[m
+[1m+++ b/src/main/java/pl/marcelina/productivity_tracker/controller/ActivityLogController.java[m
+[36m@@ -1,4 +1,59 @@[m
+ package pl.marcelina.productivity_tracker.controller;[m
+ [m
+[32m+[m[32mimport jakarta.validation.Valid;[m
+[32m+[m[32mimport org.springframework.http.HttpStatus;[m
+[32m+[m[32mimport org.springframework.http.ResponseEntity;[m
+[32m+[m[32mimport org.springframework.web.bind.annotation.*;[m
+[32m+[m[32mimport pl.marcelina.productivity_tracker.dto.activitylog.ActivityLogRequestDto;[m
+[32m+[m[32mimport pl.marcelina.productivity_tracker.dto.activitylog.ActivityLogResponseDto;[m
+[32m+[m[32mimport pl.marcelina.productivity_tracker.service.ActivityLogService;[m
+[32m+[m
+[32m+[m[32mimport java.util.List;[m
+[32m+[m
+[32m+[m[32m@RestController[m
+[32m+[m[32m@RequestMapping("/activity-logs")[m
+ public class ActivityLogController {[m
+[31m-}[m
+[32m+[m
+[32m+[m[32m    private final ActivityLogService activityLogService;[m
+[32m+[m
+[32m+[m[32m    public ActivityLogController(ActivityLogService activityLogService) {[m
+[32m+[m[32m        this.activityLogService = activityLogService;[m
+[32m+[m[32m    }[m
+[32m+[m
+[32m+[m[32m    @GetMapping[m
+[32m+[m[32m    public List<ActivityLogResponseDto> getAllActivityLogs() {[m
+[32m+[m[32m        return activityLogService.getAllActivityLogs();[m
+[32m+[m[32m    }[m
+[32m+[m
+[32m+[m[32m    @GetMapping("/{id}")[m
+[32m+[m[32m    public ActivityLogResponseDto getActivityLogById(@PathVariable Long id) {[m
+[32m+[m[32m        return activityLogService.getActivityLogById(id);[m
+[32m+[m[32m    }[m
+[32m+[m
+[32m+[m[32m    @PostMapping[m
+[32m+[m[32m    public ResponseEntity<ActivityLogResponseDto> createActivityLog([m
+[32m+[m[32m            @Valid @RequestBody ActivityLogRequestDto requestDto) {[m
+[32m+[m
+[32m+[m[32m        ActivityLogResponseDto responseDto =[m
+[32m+[m[32m                activityLogService.createActivityLog(requestDto);[m
+[32m+[m
+[32m+[m[32m        return ResponseEntity[m
+[32m+[m[32m                .status(HttpStatus.CREATED)[m
+[32m+[m[32m                .body(responseDto);[m
+[32m+[m[32m    }[m
+[32m+[m
+[32m+[m[32m    @PutMapping("/{id}")[m
+[32m+[m[32m    public ActivityLogResponseDto updateActivityLog([m
+[32m+[m[32m            @PathVariable Long id,[m
+[32m+[m[32m            @Valid @RequestBody ActivityLogRequestDto requestDto) {[m
+[32m+[m
+[32m+[m[32m        return activityLogService.updateActivityLog(id, requestDto);[m
+[32m+[m[32m    }[m
+[32m+[m
+[32m+[m[32m    @DeleteMapping("/{id}")[m
+[32m+[m[32m    public ResponseEntity<Void> deleteActivityLog(@PathVariable Long id) {[m
+[32m+[m[32m        activityLogService.deleteActivityLog(id);[m
+[32m+[m
+[32m+[m[32m        return ResponseEntity.noContent().build();[m
+[32m+[m[32m    }[m
+[32m+[m[32m}[m
+\ No newline at end of file[m
+[1mdiff --git a/src/main/java/pl/marcelina/productivity_tracker/dto/activitylog/ActivityLogRequestDto.java b/src/main/java/pl/marcelina/productivity_tracker/dto/activitylog/ActivityLogRequestDto.java[m
+[1mindex 18270dc..441e0a5 100644[m
+[1m--- a/src/main/java/pl/marcelina/productivity_tracker/dto/activitylog/ActivityLogRequestDto.java[m
+[1m+++ b/src/main/java/pl/marcelina/productivity_tracker/dto/activitylog/ActivityLogRequestDto.java[m
+[36m@@ -1,4 +1,22 @@[m
+ package pl.marcelina.productivity_tracker.dto.activitylog;[m
+ [m
+[31m-public class java {[m
+[31m-}[m
+[32m+[m[32mimport jakarta.validation.constraints.Min;[m
+[32m+[m[32mimport jakarta.validation.constraints.NotNull;[m
+[32m+[m[32mimport pl.marcelina.productivity_tracker.entity.enums.Category;[m
+[32m+[m
+[32m+[m[32mimport java.time.LocalDate;[m
+[32m+[m
+[32m+[m[32mpublic record ActivityLogRequestDto([m
+[32m+[m
+[32m+[m[32m        @NotNull(message = "Data jest wymagana")[m
+[32m+[m[32m        LocalDate date,[m
+[32m+[m
+[32m+[m[32m        @NotNull(message = "Czas trwania jest wymagany")[m
+[32m+[m[32m        @Min(value = 1, message = "Czas trwania musi być większy od 0")[m
+[32m+[m[32m        Integer durationMinutes,[m
+[32m+[m
+[32m+[m[32m        @NotNull(message = "Kategoria jest wymagana")[m
+[32m+[m[32m        Category category[m
+[32m+[m
+[32m+[m[32m) {[m
+[32m+[m[32m}[m
+\ No newline at end of file[m
+[1mdiff --git a/src/main/java/pl/marcelina/productivity_tracker/dto/activitylog/ActivityLogResponseDto.java b/src/main/java/pl/marcelina/productivity_tracker/dto/activitylog/ActivityLogResponseDto.java[m
+[1mindex c0d85b4..16fd133 100644[m
+[1m--- a/src/main/java/pl/marcelina/productivity_tracker/dto/activitylog/ActivityLogResponseDto.java[m
+[1m+++ b/src/main/java/pl/marcelina/productivity_tracker/dto/activitylog/ActivityLogResponseDto.java[m
+[36m@@ -1,4 +1,13 @@[m
+ package pl.marcelina.productivity_tracker.dto.activitylog;[m
+ [m
+[31m-public class ActivityLogResponseDto {[m
+[31m-}[m
+[32m+[m[32mimport pl.marcelina.productivity_tracker.entity.enums.Category;[m
+[32m+[m
+[32m+[m[32mimport java.time.LocalDate;[m
+[32m+[m
+[32m+[m[32mpublic record ActivityLogResponseDto([m
+[32m+[m[32m        Long id,[m
+[32m+[m[32m        LocalDate date,[m
+[32m+[m[32m        Integer durationMinutes,[m
+[32m+[m[32m        Category category[m
+[32m+[m[32m) {[m
+[32m+[m[32m}[m
+\ No newline at end of file[m
+[1mdiff --git a/src/main/java/pl/marcelina/productivity_tracker/entity/ActivityLog.java b/src/main/java/pl/marcelina/productivity_tracker/entity/ActivityLog.java[m
+[1mindex 72f01de..2041e83 100644[m
+[1m--- a/src/main/java/pl/marcelina/productivity_tracker/entity/ActivityLog.java[m
+[1m+++ b/src/main/java/pl/marcelina/productivity_tracker/entity/ActivityLog.java[m
+[36m@@ -1,4 +1,54 @@[m
+ package pl.marcelina.productivity_tracker.entity;[m
+ [m
+[32m+[m[32mimport jakarta.persistence.Entity;[m
+[32m+[m[32mimport jakarta.persistence.EnumType;[m
+[32m+[m[32mimport jakarta.persistence.Enumerated;[m
+[32m+[m[32mimport jakarta.persistence.GeneratedValue;[m
+[32m+[m[32mimport jakarta.persistence.GenerationType;[m
+[32m+[m[32mimport jakarta.persistence.Id;[m
+[32m+[m[32mimport pl.marcelina.productivity_tracker.entity.enums.Category;[m
+[32m+[m
+[32m+[m[32mimport java.time.LocalDate;[m
+[32m+[m
+[32m+[m[32m@Entity[m
+ public class ActivityLog {[m
+[31m-}[m
+[32m+[m
+[32m+[m[32m    @Id[m
+[32m+[m[32m    @GeneratedValue(strategy = GenerationType.IDENTITY)[m
+[32m+[m[32m    private Long id;[m
+[32m+[m
+[32m+[m[32m    private LocalDate date;[m
+[32m+[m
+[32m+[m[32m    private Integer durationMinutes;[m
+[32m+[m
+[32m+[m[32m    @Enumerated(EnumType.STRING)[m
+[32m+[m[32m    private Category category;[m
+[32m+[m
+[32m+[m[32m    public Long getId() {[m
+[32m+[m[32m        return id;[m
+[32m+[m[32m    }[m
+[32m+[m
+[32m+[m[32m    public LocalDate getDate() {[m
+[32m+[m[32m        return date;[m
+[32m+[m[32m    }[m
+[32m+[m
+[32m+[m[32m    public void setDate(LocalDate date) {[m
+[32m+[m[32m        this.date = date;[m
+[32m+[m[32m    }[m
+[32m+[m
+[32m+[m[32m    public Integer getDurationMinutes() {[m
+[32m+[m[32m        return durationMinutes;[m
+[32m+[m[32m    }[m
+[32m+[m
+[32m+[m[32m    public void setDurationMinutes(Integer durationMinutes) {[m
+[32m+[m[32m        this.durationMinutes = durationMinutes;[m
+[32m+[m[32m    }[m
+[32m+[m
+[32m+[m[32m    public Category getCategory() {[m
+[32m+[m[32m        return category;[m
+[32m+[m[32m    }[m
+[32m+[m
+[32m+[m[32m    public void setCategory(Category category) {[m
+[32m+[m[32m        this.category = category;[m
+[32m+[m[32m    }[m
+[32m+[m[32m}[m
+\ No newline at end of file[m
+[1mdiff --git a/src/main/java/pl/marcelina/productivity_tracker/mapper/ActivityLogMapper.java b/src/main/java/pl/marcelina/productivity_tracker/mapper/ActivityLogMapper.java[m
+[1mindex dc3ef0d..d3a35bd 100644[m
+[1m--- a/src/main/java/pl/marcelina/productivity_tracker/mapper/ActivityLogMapper.java[m
+[1m+++ b/src/main/java/pl/marcelina/productivity_tracker/mapper/ActivityLogMapper.java[m
+[36m@@ -1,4 +1,27 @@[m
+ package pl.marcelina.productivity_tracker.mapper;[m
+ [m
+[32m+[m[32mimport pl.marcelina.productivity_tracker.dto.activitylog.ActivityLogRequestDto;[m
+[32m+[m[32mimport pl.marcelina.productivity_tracker.dto.activitylog.ActivityLogResponseDto;[m
+[32m+[m[32mimport pl.marcelina.productivity_tracker.entity.ActivityLog;[m
+[32m+[m
+ public class ActivityLogMapper {[m
+[31m-}[m
+[32m+[m
+[32m+[m[32m    public static ActivityLogResponseDto toResponseDto(ActivityLog activityLog) {[m
+[32m+[m[32m        return new ActivityLogResponseDto([m
+[32m+[m[32m                activityLog.getId(),[m
+[32m+[m[32m                activityLog.getDate(),[m
+[32m+[m[32m                activityLog.getDurationMinutes(),[m
+[32m+[m[32m                activityLog.getCategory()[m
+[32m+[m[32m        );[m
+[32m+[m[32m    }[m
+[32m+[m
+[32m+[m[32m    public static ActivityLog toEntity(ActivityLogRequestDto dto) {[m
+[32m+[m[32m        ActivityLog activityLog = new ActivityLog();[m
+[32m+[m
+[32m+[m[32m        activityLog.setDate(dto.date());[m
+[32m+[m[32m        activityLog.setDurationMinutes(dto.durationMinutes());[m
+[32m+[m[32m        activityLog.setCategory(dto.category());[m
+[32m+[m
+[32m+[m[32m        return activityLog;[m
+[32m+[m[32m    }[m
+[32m+[m[32m}[m
+\ No newline at end of file[m
+[1mdiff --git a/src/main/java/pl/marcelina/productivity_tracker/repository/ActivityLogRepository.java b/src/main/java/pl/marcelina/productivity_tracker/repository/ActivityLogRepository.java[m
+[1mindex ad4afd9..7f3f0b8 100644[m
+[1m--- a/src/main/java/pl/marcelina/productivity_tracker/repository/ActivityLogRepository.java[m
+[1m+++ b/src/main/java/pl/marcelina/productivity_tracker/repository/ActivityLogRepository.java[m
+[36m@@ -1,4 +1,7 @@[m
+ package pl.marcelina.productivity_tracker.repository;[m
+ [m
+[31m-public class ActivityLogRepository {[m
+[31m-}[m
+[32m+[m[32mimport org.springframework.data.jpa.repository.JpaRepository;[m
+[32m+[m[32mimport pl.marcelina.productivity_tracker.entity.ActivityLog;[m
+[32m+[m
+[32m+[m[32mpublic interface ActivityLogRepository extends JpaRepository<ActivityLog, Long> {[m
+[32m+[m[32m}[m
+\ No newline at end of file[m
+[1mdiff --git a/src/main/java/pl/marcelina/productivity_tracker/service/ActivityLogService.java b/src/main/java/pl/marcelina/productivity_tracker/service/ActivityLogService.java[m
+[1mindex fae64b1..865e0ac 100644[m
+[1m--- a/src/main/java/pl/marcelina/productivity_tracker/service/ActivityLogService.java[m
+[1m+++ b/src/main/java/pl/marcelina/productivity_tracker/service/ActivityLogService.java[m
+[36m@@ -1,4 +1,73 @@[m
+ package pl.marcelina.productivity_tracker.service;[m
+ [m
+[32m+[m[32mimport org.springframework.stereotype.Service;[m
+[32m+[m[32mimport pl.marcelina.productivity_tracker.dto.activitylog.ActivityLogRequestDto;[m
+[32m+[m[32mimport pl.marcelina.productivity_tracker.dto.activitylog.ActivityLogResponseDto;[m
+[32m+[m[32mimport pl.marcelina.productivity_tracker.entity.ActivityLog;[m
+[32m+[m[32mimport pl.marcelina.productivity_tracker.exception.ResourceNotFoundException;[m
+[32m+[m[32mimport pl.marcelina.productivity_tracker.mapper.ActivityLogMapper;[m
+[32m+[m[32mimport pl.marcelina.productivity_tracker.repository.ActivityLogRepository;[m
+[32m+[m
+[32m+[m[32mimport java.util.List;[m
+[32m+[m
+[32m+[m[32m@Service[m
+ public class ActivityLogService {[m
+[31m-}[m
+[32m+[m
+[32m+[m[32m    private final ActivityLogRepository activityLogRepository;[m
+[32m+[m
+[32m+[m[32m    public ActivityLogService(ActivityLogRepository activityLogRepository) {[m
+[32m+[m[32m        this.activityLogRepository = activityLogRepository;[m
+[32m+[m[32m    }[m
+[32m+[m
+[32m+[m[32m    public List<ActivityLogResponseDto> getAllActivityLogs() {[m
+[32m+[m[32m        List<ActivityLog> activityLogs = activityLogRepository.findAll();[m
+[32m+[m
+[32m+[m[32m        return activityLogs.stream()[m
+[32m+[m[32m                .map(ActivityLogMapper::toResponseDto)[m
+[32m+[m[32m                .toList();[m
+[32m+[m[32m    }[m
+[32m+[m
+[32m+[m[32m    public ActivityLogResponseDto getActivityLogById(Long id) {[m
+[32m+[m[32m        ActivityLog activityLog = activityLogRepository.findById(id)[m
+[32m+[m[32m                .orElseThrow(() ->[m
+[32m+[m[32m                        new ResourceNotFoundException([m
+[32m+[m[32m                                "Nie znaleziono aktywności o id " + id[m
+[32m+[m[32m                        ));[m
+[32m+[m
+[32m+[m[32m        return ActivityLogMapper.toResponseDto(activityLog);[m
+[32m+[m[32m    }[m
+[32m+[m
+[32m+[m[32m    public ActivityLogResponseDto createActivityLog(ActivityLogRequestDto dto) {[m
+[32m+[m[32m        ActivityLog activityLog = ActivityLogMapper.toEntity(dto);[m
+[32m+[m
+[32m+[m[32m        ActivityLog savedActivityLog = activityLogRepository.save(activityLog);[m
+[32m+[m
+[32m+[m[32m        return ActivityLogMapper.toResponseDto(savedActivityLog);[m
+[32m+[m[32m    }[m
+[32m+[m
+[32m+[m[32m    public ActivityLogResponseDto updateActivityLog(Long id, ActivityLogRequestDto dto) {[m
+[32m+[m[32m        ActivityLog activityLog = activityLogRepository.findById(id)[m
+[32m+[m[32m                .orElseThrow(() ->[m
+[32m+[m[32m                        new ResourceNotFoundException([m
+[32m+[m[32m                                "Nie znaleziono aktywności o id " + id[m
+[32m+[m[32m                        ));[m
+[32m+[m
+[32m+[m[32m        activityLog.setDate(dto.date());[m
+[32m+[m[32m        activityLog.setDurationMinutes(dto.durationMinutes());[m
+[32m+[m[32m        activityLog.setCategory(dto.category());[m
+[32m+[m
+[32m+[m[32m        ActivityLog updatedActivityLog = activityLogRepository.save(activityLog);[m
+[32m+[m
+[32m+[m[32m        return ActivityLogMapper.toResponseDto(updatedActivityLog);[m
+[32m+[m[32m    }[m
+[32m+[m
+[32m+[m[32m    public void deleteActivityLog(Long id) {[m
+[32m+[m[32m        if (!activityLogRepository.existsById(id)) {[m
+[32m+[m[32m            throw new ResourceNotFoundException([m
+[32m+[m[32m                    "Nie znaleziono aktywności o id " + id[m
+[32m+[m[32m            );[m
+[32m+[m[32m        }[m
+[32m+[m
+[32m+[m[32m        activityLogRepository.deleteById(id);[m
+[32m+[m[32m    }[m
+[32m+[m[32m}[m
+\ No newline at end of file[m
