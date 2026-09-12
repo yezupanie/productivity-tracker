@@ -6,7 +6,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import pl.marcelina.productivity_tracker.dto.activitylog.ActivityLogRequestDto;
-import pl.marcelina.productivity_tacker.dto.activitylog.ActivityLogResponseDto;
+import pl.marcelina.productivity_tracker.dto.activitylog.ActivityLogResponseDto;
 import pl.marcelina.productivity_tracker.entity.ActivityLog;
 import pl.marcelina.productivity_tracker.entity.enums.Category;
 import pl.marcelina.productivity_tracker.exception.ResourceNotFoundException;
