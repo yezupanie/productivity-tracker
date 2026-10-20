@@ -1,0 +1,16 @@
+M	src/main/java/pl/marcelina/productivity_tracker/entity/ActivityLog.java
+M	src/main/java/pl/marcelina/productivity_tracker/entity/Goal.java
+M	src/main/java/pl/marcelina/productivity_tracker/entity/Task.java
+M	src/main/java/pl/marcelina/productivity_tracker/entity/TimeBlock.java
+M	src/main/java/pl/marcelina/productivity_tracker/repository/ActivityLogRepository.java
+M	src/main/java/pl/marcelina/productivity_tracker/repository/GoalRepository.java
+M	src/main/java/pl/marcelina/productivity_tracker/repository/TaskRepository.java
+M	src/main/java/pl/marcelina/productivity_tracker/repository/TimeBlockRepository.java
+M	src/main/java/pl/marcelina/productivity_tracker/security/CurrentUserProvider.java
+M	src/main/java/pl/marcelina/productivity_tracker/service/ActivityLogService.java
+M	src/main/java/pl/marcelina/productivity_tracker/service/GoalService.java
+M	src/main/java/pl/marcelina/productivity_tracker/service/TaskService.java
+M	src/main/java/pl/marcelina/productivity_tracker/service/TimeBlockService.java
+M	src/test/java/pl/marcelina/productivity_tracker/service/ActivityLogServiceTest.java
+M	src/test/java/pl/marcelina/productivity_tracker/service/TaskServiceTest.java
+M	src/test/java/pl/marcelina/productivity_tracker/service/TimeBlockServiceTest.java

@@ -7,7 +7,10 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import pl.marcelina.productivity_tracker.entity.enums.Category;
-
+import jakarta.persistence.FetchType;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import pl.marcelina.productivity_tracker.entity.User;
 import java.time.LocalDate;
 
 @Entity
@@ -50,5 +53,17 @@ public class ActivityLog {
 
     public void setCategory(Category category) {
         this.category = category;
+    }
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "user_id", nullable = false)
+    private User user;
+
+    public User getUser() {
+        return user;
+    }
+
+    public void setUser(User user) {
+        this.user = user;
     }
 }

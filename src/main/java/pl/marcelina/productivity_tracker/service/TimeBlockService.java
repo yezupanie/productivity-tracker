@@ -5,11 +5,13 @@ import pl.marcelina.productivity_tracker.dto.timeblock.TimeBlockRequestDto;
 import pl.marcelina.productivity_tracker.dto.timeblock.TimeBlockResponseDto;
 import pl.marcelina.productivity_tracker.entity.Task;
 import pl.marcelina.productivity_tracker.entity.TimeBlock;
+import pl.marcelina.productivity_tracker.entity.User;
 import pl.marcelina.productivity_tracker.exception.InvalidRequestException;
 import pl.marcelina.productivity_tracker.exception.ResourceNotFoundException;
 import pl.marcelina.productivity_tracker.mapper.TimeBlockMapper;
 import pl.marcelina.productivity_tracker.repository.TaskRepository;
 import pl.marcelina.productivity_tracker.repository.TimeBlockRepository;
+import pl.marcelina.productivity_tracker.security.CurrentUserProvider;
 
 import java.util.List;
 
@@ -18,56 +20,78 @@ public class TimeBlockService {
 
     private final TimeBlockRepository timeBlockRepository;
     private final TaskRepository taskRepository;
+    private final CurrentUserProvider currentUserProvider;
 
     public TimeBlockService(
             TimeBlockRepository timeBlockRepository,
-            TaskRepository taskRepository
+            TaskRepository taskRepository,
+            CurrentUserProvider currentUserProvider
     ) {
         this.timeBlockRepository = timeBlockRepository;
         this.taskRepository = taskRepository;
+        this.currentUserProvider = currentUserProvider;
     }
 
     public List<TimeBlockResponseDto> getAllTimeBlocks() {
-        List<TimeBlock> timeBlocks = timeBlockRepository.findAll();
+        User currentUser = currentUserProvider.getCurrentUser();
 
-        return timeBlocks.stream()
+        return timeBlockRepository.findByUser(currentUser)
+                .stream()
                 .map(TimeBlockMapper::toResponseDto)
                 .toList();
     }
 
     public TimeBlockResponseDto getTimeBlockById(Long id) {
-        TimeBlock timeBlock = timeBlockRepository.findById(id)
+        User currentUser = currentUserProvider.getCurrentUser();
+
+        TimeBlock timeBlock = timeBlockRepository
+                .findByIdAndUser(id, currentUser)
                 .orElseThrow(() ->
-                        new ResourceNotFoundException("Nie znaleziono bloku czasowego o id " + id)
+                        new ResourceNotFoundException(
+                                "Nie znaleziono bloku czasowego o id " + id
+                        )
                 );
 
         return TimeBlockMapper.toResponseDto(timeBlock);
     }
 
     public TimeBlockResponseDto createTimeBlock(TimeBlockRequestDto dto) {
+        User currentUser = currentUserProvider.getCurrentUser();
+
         validateTimeRange(dto);
 
         TimeBlock timeBlock = TimeBlockMapper.toEntity(dto);
-        assignTaskIfPresent(timeBlock, dto.taskId());
+        timeBlock.setUser(currentUser);
+
+        assignTaskIfPresent(timeBlock, dto.taskId(), currentUser);
 
         TimeBlock savedTimeBlock = timeBlockRepository.save(timeBlock);
 
         return TimeBlockMapper.toResponseDto(savedTimeBlock);
     }
 
-    public TimeBlockResponseDto updateTimeBlock(Long id, TimeBlockRequestDto dto) {
+    public TimeBlockResponseDto updateTimeBlock(
+            Long id,
+            TimeBlockRequestDto dto
+    ) {
+        User currentUser = currentUserProvider.getCurrentUser();
+
         validateTimeRange(dto);
 
-        TimeBlock timeBlock = timeBlockRepository.findById(id)
+        TimeBlock timeBlock = timeBlockRepository
+                .findByIdAndUser(id, currentUser)
                 .orElseThrow(() ->
-                        new ResourceNotFoundException("Nie znaleziono bloku czasowego o id " + id)
+                        new ResourceNotFoundException(
+                                "Nie znaleziono bloku czasowego o id " + id
+                        )
                 );
 
         timeBlock.setDate(dto.date());
         timeBlock.setStartTime(dto.startTime());
         timeBlock.setEndTime(dto.endTime());
         timeBlock.setCategory(dto.category());
-        assignTaskIfPresent(timeBlock, dto.taskId());
+
+        assignTaskIfPresent(timeBlock, dto.taskId(), currentUser);
 
         TimeBlock updatedTimeBlock = timeBlockRepository.save(timeBlock);
 
@@ -75,11 +99,17 @@ public class TimeBlockService {
     }
 
     public void deleteTimeBlock(Long id) {
-        if (!timeBlockRepository.existsById(id)) {
-            throw new ResourceNotFoundException("Nie znaleziono bloku czasowego o id " + id);
-        }
+        User currentUser = currentUserProvider.getCurrentUser();
 
-        timeBlockRepository.deleteById(id);
+        TimeBlock timeBlock = timeBlockRepository
+                .findByIdAndUser(id, currentUser)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException(
+                                "Nie znaleziono bloku czasowego o id " + id
+                        )
+                );
+
+        timeBlockRepository.delete(timeBlock);
     }
 
     private void validateTimeRange(TimeBlockRequestDto dto) {
@@ -90,15 +120,21 @@ public class TimeBlockService {
         }
     }
 
-    private void assignTaskIfPresent(TimeBlock timeBlock, Long taskId) {
+    private void assignTaskIfPresent(
+            TimeBlock timeBlock,
+            Long taskId,
+            User currentUser
+    ) {
         if (taskId == null) {
             timeBlock.setTask(null);
             return;
         }
 
-        Task task = taskRepository.findById(taskId)
+        Task task = taskRepository.findByIdAndUser(taskId, currentUser)
                 .orElseThrow(() ->
-                        new ResourceNotFoundException("Nie znaleziono zadania o id " + taskId)
+                        new ResourceNotFoundException(
+                                "Nie znaleziono zadania o id " + taskId
+                        )
                 );
 
         timeBlock.setTask(task);

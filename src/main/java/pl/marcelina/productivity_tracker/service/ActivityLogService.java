@@ -4,9 +4,11 @@ import org.springframework.stereotype.Service;
 import pl.marcelina.productivity_tracker.dto.activitylog.ActivityLogRequestDto;
 import pl.marcelina.productivity_tracker.dto.activitylog.ActivityLogResponseDto;
 import pl.marcelina.productivity_tracker.entity.ActivityLog;
+import pl.marcelina.productivity_tracker.entity.User;
 import pl.marcelina.productivity_tracker.exception.ResourceNotFoundException;
 import pl.marcelina.productivity_tracker.mapper.ActivityLogMapper;
 import pl.marcelina.productivity_tracker.repository.ActivityLogRepository;
+import pl.marcelina.productivity_tracker.security.CurrentUserProvider;
 
 import java.util.List;
 
@@ -14,13 +16,17 @@ import java.util.List;
 public class ActivityLogService {
 
     private final ActivityLogRepository activityLogRepository;
+    private final CurrentUserProvider currentUserProvider;
 
-    public ActivityLogService(ActivityLogRepository activityLogRepository) {
+    public ActivityLogService(ActivityLogRepository activityLogRepository,
+                              CurrentUserProvider currentUserProvider) {
         this.activityLogRepository = activityLogRepository;
+        this.currentUserProvider = currentUserProvider;
     }
 
     public List<ActivityLogResponseDto> getAllActivityLogs() {
-        List<ActivityLog> activityLogs = activityLogRepository.findAll();
+        User currentUser = currentUserProvider.getCurrentUser();
+        List<ActivityLog> activityLogs = activityLogRepository.findByUser(currentUser);
 
         return activityLogs.stream()
                 .map(ActivityLogMapper::toResponseDto)
@@ -28,7 +34,8 @@ public class ActivityLogService {
     }
 
     public ActivityLogResponseDto getActivityLogById(Long id) {
-        ActivityLog activityLog = activityLogRepository.findById(id)
+        User currentUser = currentUserProvider.getCurrentUser();
+        ActivityLog activityLog = activityLogRepository.findByIdAndUser(id, currentUser)
                 .orElseThrow(() ->
                         new ResourceNotFoundException(
                                 "Nie znaleziono aktywności o id " + id
@@ -38,7 +45,10 @@ public class ActivityLogService {
     }
 
     public ActivityLogResponseDto createActivityLog(ActivityLogRequestDto dto) {
+        User currentUser = currentUserProvider.getCurrentUser();
+
         ActivityLog activityLog = ActivityLogMapper.toEntity(dto);
+        activityLog.setUser(currentUser);
 
         ActivityLog savedActivityLog = activityLogRepository.save(activityLog);
 
@@ -46,7 +56,8 @@ public class ActivityLogService {
     }
 
     public ActivityLogResponseDto updateActivityLog(Long id, ActivityLogRequestDto dto) {
-        ActivityLog activityLog = activityLogRepository.findById(id)
+        User currentUser = currentUserProvider.getCurrentUser();
+        ActivityLog activityLog = activityLogRepository.findByIdAndUser(id, currentUser)
                 .orElseThrow(() ->
                         new ResourceNotFoundException(
                                 "Nie znaleziono aktywności o id " + id
@@ -62,12 +73,13 @@ public class ActivityLogService {
     }
 
     public void deleteActivityLog(Long id) {
-        if (!activityLogRepository.existsById(id)) {
-            throw new ResourceNotFoundException(
-                    "Nie znaleziono aktywności o id " + id
-            );
-        }
+        User currentUser = currentUserProvider.getCurrentUser();
+        ActivityLog activityLog = activityLogRepository.findByIdAndUser(id, currentUser)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException(
+                                "Nie znaleziono aktywności o id " + id
+                        ));
 
-        activityLogRepository.deleteById(id);
+        activityLogRepository.delete(activityLog);
     }
 }

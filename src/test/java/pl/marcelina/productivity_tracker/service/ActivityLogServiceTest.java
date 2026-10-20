@@ -1,18 +1,23 @@
 package pl.marcelina.productivity_tracker.service;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+
 import pl.marcelina.productivity_tracker.dto.activitylog.ActivityLogRequestDto;
 import pl.marcelina.productivity_tracker.dto.activitylog.ActivityLogResponseDto;
 import pl.marcelina.productivity_tracker.entity.ActivityLog;
+import pl.marcelina.productivity_tracker.entity.User;
 import pl.marcelina.productivity_tracker.entity.enums.Category;
 import pl.marcelina.productivity_tracker.exception.ResourceNotFoundException;
 import pl.marcelina.productivity_tracker.repository.ActivityLogRepository;
+import pl.marcelina.productivity_tracker.security.CurrentUserProvider;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -26,8 +31,21 @@ class ActivityLogServiceTest {
     @Mock
     private ActivityLogRepository activityLogRepository;
 
+    @Mock
+    private CurrentUserProvider currentUserProvider;
+
     @InjectMocks
     private ActivityLogService activityLogService;
+
+    private User testUser;
+
+    @BeforeEach
+    void setUp() {
+        testUser = new User();
+        testUser.setUsername("testuser");
+
+        when(currentUserProvider.getCurrentUser()).thenReturn(testUser);
+    }
 
     private ActivityLogRequestDto validRequest() {
         return new ActivityLogRequestDto(
@@ -38,25 +56,41 @@ class ActivityLogServiceTest {
     }
 
     @Test
+    void getAllActivityLogs_shouldReturnLogsForCurrentUser() {
+        ActivityLog activityLog = new ActivityLog();
+        activityLog.setDate(LocalDate.of(2026, 9, 10));
+        activityLog.setDurationMinutes(90);
+        activityLog.setCategory(Category.NAUKA);
+
+        when(activityLogRepository.findByUser(testUser))
+                .thenReturn(List.of(activityLog));
+
+        List<ActivityLogResponseDto> result =
+                activityLogService.getAllActivityLogs();
+
+        assertThat(result).hasSize(1);
+        assertThat(result.get(0).durationMinutes()).isEqualTo(90);
+        verify(activityLogRepository).findByUser(testUser);
+    }
+
+    @Test
     void createActivityLog_shouldReturnSavedActivityLog() {
         ActivityLogRequestDto requestDto = validRequest();
 
-        ActivityLog savedActivityLog = new ActivityLog();
-        savedActivityLog.setDate(requestDto.date());
-        savedActivityLog.setDurationMinutes(requestDto.durationMinutes());
-        savedActivityLog.setCategory(requestDto.category());
-
         when(activityLogRepository.save(any(ActivityLog.class)))
-                .thenReturn(savedActivityLog);
+                .thenAnswer(invocation -> invocation.getArgument(0));
 
         ActivityLogResponseDto result =
                 activityLogService.createActivityLog(requestDto);
 
-        assertThat(result.date()).isEqualTo(LocalDate.of(2026, 9, 10));
-        assertThat(result.durationMinutes()).isEqualTo(90);
-        assertThat(result.category()).isEqualTo(Category.NAUKA);
+        assertThat(result.date()).isEqualTo(requestDto.date());
+        assertThat(result.durationMinutes())
+                .isEqualTo(requestDto.durationMinutes());
+        assertThat(result.category()).isEqualTo(requestDto.category());
 
-        verify(activityLogRepository).save(any(ActivityLog.class));
+        verify(activityLogRepository).save(argThat(activityLog ->
+                activityLog.getUser() == testUser
+        ));
     }
 
     @Test
@@ -66,32 +100,25 @@ class ActivityLogServiceTest {
         activityLog.setDurationMinutes(120);
         activityLog.setCategory(Category.SPORT);
 
-        when(activityLogRepository.findById(1L))
+        when(activityLogRepository.findByIdAndUser(1L, testUser))
                 .thenReturn(Optional.of(activityLog));
 
         ActivityLogResponseDto result =
                 activityLogService.getActivityLogById(1L);
 
-        assertThat(result.date())
-                .isEqualTo(LocalDate.of(2026, 9, 10));
-        assertThat(result.durationMinutes())
-                .isEqualTo(120);
-        assertThat(result.category())
-                .isEqualTo(Category.SPORT);
-
-        verify(activityLogRepository).findById(1L);
+        assertThat(result.date()).isEqualTo(LocalDate.of(2026, 9, 10));
+        assertThat(result.durationMinutes()).isEqualTo(120);
+        assertThat(result.category()).isEqualTo(Category.SPORT);
     }
 
     @Test
     void getActivityLogById_shouldThrowException_whenActivityLogDoesNotExist() {
-        when(activityLogRepository.findById(99L))
+        when(activityLogRepository.findByIdAndUser(99L, testUser))
                 .thenReturn(Optional.empty());
 
         assertThatThrownBy(() ->
                 activityLogService.getActivityLogById(99L))
                 .isInstanceOf(ResourceNotFoundException.class);
-
-        verify(activityLogRepository).findById(99L);
     }
 
     @Test
@@ -107,7 +134,7 @@ class ActivityLogServiceTest {
                 Category.SPORT
         );
 
-        when(activityLogRepository.findById(1L))
+        when(activityLogRepository.findByIdAndUser(1L, testUser))
                 .thenReturn(Optional.of(existingActivityLog));
 
         when(activityLogRepository.save(existingActivityLog))
@@ -116,14 +143,11 @@ class ActivityLogServiceTest {
         ActivityLogResponseDto result =
                 activityLogService.updateActivityLog(1L, requestDto);
 
-        assertThat(result.date())
-                .isEqualTo(LocalDate.of(2026, 9, 11));
-        assertThat(result.durationMinutes())
-                .isEqualTo(120);
-        assertThat(result.category())
-                .isEqualTo(Category.SPORT);
+        assertThat(result.date()).isEqualTo(LocalDate.of(2026, 9, 11));
+        assertThat(result.durationMinutes()).isEqualTo(120);
+        assertThat(result.category()).isEqualTo(Category.SPORT);
 
-        verify(activityLogRepository).findById(1L);
+        verify(activityLogRepository).findByIdAndUser(1L, testUser);
         verify(activityLogRepository).save(existingActivityLog);
     }
 
@@ -131,38 +155,38 @@ class ActivityLogServiceTest {
     void updateActivityLog_shouldThrowException_whenActivityLogDoesNotExist() {
         ActivityLogRequestDto requestDto = validRequest();
 
-        when(activityLogRepository.findById(99L))
+        when(activityLogRepository.findByIdAndUser(99L, testUser))
                 .thenReturn(Optional.empty());
 
         assertThatThrownBy(() ->
                 activityLogService.updateActivityLog(99L, requestDto))
                 .isInstanceOf(ResourceNotFoundException.class);
 
-        verify(activityLogRepository).findById(99L);
         verify(activityLogRepository, never()).save(any());
     }
 
     @Test
     void deleteActivityLog_shouldDelete_whenExists() {
-        when(activityLogRepository.existsById(1L))
-                .thenReturn(true);
+        ActivityLog activityLog = new ActivityLog();
+
+        when(activityLogRepository.findByIdAndUser(1L, testUser))
+                .thenReturn(Optional.of(activityLog));
 
         activityLogService.deleteActivityLog(1L);
 
-        verify(activityLogRepository).existsById(1L);
-        verify(activityLogRepository).deleteById(1L);
+        verify(activityLogRepository).delete(activityLog);
     }
 
     @Test
     void deleteActivityLog_shouldThrowException_whenActivityLogDoesNotExist() {
-        when(activityLogRepository.existsById(99L))
-                .thenReturn(false);
+        when(activityLogRepository.findByIdAndUser(99L, testUser))
+                .thenReturn(Optional.empty());
 
         assertThatThrownBy(() ->
                 activityLogService.deleteActivityLog(99L))
                 .isInstanceOf(ResourceNotFoundException.class);
 
-        verify(activityLogRepository).existsById(99L);
-        verify(activityLogRepository, never()).deleteById(any());
+        verify(activityLogRepository, never())
+                .delete(any(ActivityLog.class));
     }
 }

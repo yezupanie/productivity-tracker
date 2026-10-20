@@ -1,18 +1,22 @@
 package pl.marcelina.productivity_tracker.service;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+
 import pl.marcelina.productivity_tracker.dto.task.TaskRequestDto;
 import pl.marcelina.productivity_tracker.dto.task.TaskResponseDto;
 import pl.marcelina.productivity_tracker.entity.Goal;
 import pl.marcelina.productivity_tracker.entity.Task;
+import pl.marcelina.productivity_tracker.entity.User;
 import pl.marcelina.productivity_tracker.exception.ResourceNotFoundException;
 import pl.marcelina.productivity_tracker.repository.GoalRepository;
 import pl.marcelina.productivity_tracker.repository.TaskRepository;
-
+import pl.marcelina.productivity_tracker.security.CurrentUserProvider;
+import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -29,8 +33,36 @@ class TaskServiceTest {
     @Mock
     private GoalRepository goalRepository;
 
+    @Mock
+    private CurrentUserProvider currentUserProvider;
+
     @InjectMocks
     private TaskService taskService;
+
+    private User testUser;
+
+    @BeforeEach
+    void setUp() {
+        testUser = new User();
+        testUser.setUsername("testuser");
+
+        when(currentUserProvider.getCurrentUser()).thenReturn(testUser);
+    }
+
+    @Test
+    void getAllTasks_shouldReturnTasksForCurrentUser() {
+        Task task = new Task();
+        task.setTitle("Nauka Javy");
+        task.setDescription("Powtorka Spring Boot");
+
+        when(taskRepository.findByUser(testUser))
+                .thenReturn(List.of(task));
+
+        List<TaskResponseDto> result = taskService.getAllTasks();
+
+        assertThat(result).hasSize(1);
+        assertThat(result.get(0).title()).isEqualTo("Nauka Javy");
+    }
 
     @Test
     void getTaskById_shouldReturnTask_whenTaskExists() {
@@ -38,7 +70,8 @@ class TaskServiceTest {
         task.setTitle("Nauka Javy");
         task.setDescription("Powtorka Spring Boot");
 
-        when(taskRepository.findById(1L)).thenReturn(Optional.of(task));
+        when(taskRepository.findByIdAndUser(1L, testUser))
+                .thenReturn(Optional.of(task));
 
         TaskResponseDto result = taskService.getTaskById(1L);
 
@@ -48,7 +81,8 @@ class TaskServiceTest {
 
     @Test
     void getTaskById_shouldThrowException_whenTaskDoesNotExist() {
-        when(taskRepository.findById(99L)).thenReturn(Optional.empty());
+        when(taskRepository.findByIdAndUser(99L, testUser))
+                .thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> taskService.getTaskById(99L))
                 .isInstanceOf(ResourceNotFoundException.class);
@@ -56,41 +90,51 @@ class TaskServiceTest {
 
     @Test
     void createTask_shouldReturnSavedTask_whenNoGoalProvided() {
-        TaskRequestDto requestDto = new TaskRequestDto("Trening", "Bieganie 5km", null);
+        TaskRequestDto requestDto =
+                new TaskRequestDto("Trening", "Bieganie 5km", null);
 
-        Task savedTask = new Task();
-        savedTask.setTitle("Trening");
-        savedTask.setDescription("Bieganie 5km");
-
-        when(taskRepository.save(any(Task.class))).thenReturn(savedTask);
+        when(taskRepository.save(any(Task.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
 
         TaskResponseDto result = taskService.createTask(requestDto);
 
         assertThat(result.title()).isEqualTo("Trening");
         assertThat(result.description()).isEqualTo("Bieganie 5km");
         assertThat(result.goalId()).isNull();
-        verify(goalRepository, never()).findById(any());
+
+        verify(goalRepository, never()).findByIdAndUser(any(), any());
+        verify(taskRepository).save(argThat(task -> task.getUser() == testUser));
     }
 
     @Test
     void createTask_shouldAssignGoal_whenGoalIdProvided() {
-        TaskRequestDto requestDto = new TaskRequestDto("Rozdzial 5", "Przeczytac", 1L);
+        TaskRequestDto requestDto =
+                new TaskRequestDto("Rozdzial 5", "Przeczytac", 1L);
 
         Goal goal = new Goal();
-        when(goalRepository.findById(1L)).thenReturn(Optional.of(goal));
-        when(taskRepository.save(any(Task.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        when(goalRepository.findByIdAndUser(1L, testUser))
+                .thenReturn(Optional.of(goal));
+
+        when(taskRepository.save(any(Task.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
 
         TaskResponseDto result = taskService.createTask(requestDto);
 
         assertThat(result.title()).isEqualTo("Rozdzial 5");
-        verify(goalRepository).findById(1L);
+        verify(goalRepository).findByIdAndUser(1L, testUser);
+        verify(taskRepository).save(argThat(task ->
+                task.getUser() == testUser && task.getGoal() == goal
+        ));
     }
 
     @Test
     void createTask_shouldThrowException_whenGoalDoesNotExist() {
-        TaskRequestDto requestDto = new TaskRequestDto("Rozdzial 5", "Przeczytac", 99L);
+        TaskRequestDto requestDto =
+                new TaskRequestDto("Rozdzial 5", "Przeczytac", 99L);
 
-        when(goalRepository.findById(99L)).thenReturn(Optional.empty());
+        when(goalRepository.findByIdAndUser(99L, testUser))
+                .thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> taskService.createTask(requestDto))
                 .isInstanceOf(ResourceNotFoundException.class);
@@ -104,9 +148,12 @@ class TaskServiceTest {
         existingTask.setTitle("Stary tytul");
         existingTask.setDescription("Stary opis");
 
-        TaskRequestDto requestDto = new TaskRequestDto("Nowy tytul", "Nowy opis", null);
+        TaskRequestDto requestDto =
+                new TaskRequestDto("Nowy tytul", "Nowy opis", null);
 
-        when(taskRepository.findById(1L)).thenReturn(Optional.of(existingTask));
+        when(taskRepository.findByIdAndUser(1L, testUser))
+                .thenReturn(Optional.of(existingTask));
+
         when(taskRepository.save(existingTask)).thenReturn(existingTask);
 
         TaskResponseDto result = taskService.updateTask(1L, requestDto);
@@ -117,9 +164,11 @@ class TaskServiceTest {
 
     @Test
     void updateTask_shouldThrowException_whenTaskDoesNotExist() {
-        TaskRequestDto requestDto = new TaskRequestDto("Tytul", "Opis", null);
+        TaskRequestDto requestDto =
+                new TaskRequestDto("Tytul", "Opis", null);
 
-        when(taskRepository.findById(99L)).thenReturn(Optional.empty());
+        when(taskRepository.findByIdAndUser(99L, testUser))
+                .thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> taskService.updateTask(99L, requestDto))
                 .isInstanceOf(ResourceNotFoundException.class);
@@ -129,20 +178,24 @@ class TaskServiceTest {
 
     @Test
     void deleteTask_shouldDeleteTask_whenTaskExists() {
-        when(taskRepository.existsById(1L)).thenReturn(true);
+        Task task = new Task();
+
+        when(taskRepository.findByIdAndUser(1L, testUser))
+                .thenReturn(Optional.of(task));
 
         taskService.deleteTask(1L);
 
-        verify(taskRepository).deleteById(1L);
+        verify(taskRepository).delete(task);
     }
 
     @Test
     void deleteTask_shouldThrowException_whenTaskDoesNotExist() {
-        when(taskRepository.existsById(99L)).thenReturn(false);
+        when(taskRepository.findByIdAndUser(99L, testUser))
+                .thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> taskService.deleteTask(99L))
                 .isInstanceOf(ResourceNotFoundException.class);
 
-        verify(taskRepository, never()).deleteById(any());
+        verify(taskRepository, never()).delete(any(Task.class));
     }
 }

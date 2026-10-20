@@ -1,19 +1,23 @@
 package pl.marcelina.productivity_tracker.service;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+
 import pl.marcelina.productivity_tracker.dto.timeblock.TimeBlockRequestDto;
 import pl.marcelina.productivity_tracker.dto.timeblock.TimeBlockResponseDto;
 import pl.marcelina.productivity_tracker.entity.Task;
 import pl.marcelina.productivity_tracker.entity.TimeBlock;
+import pl.marcelina.productivity_tracker.entity.User;
 import pl.marcelina.productivity_tracker.entity.enums.Category;
 import pl.marcelina.productivity_tracker.exception.InvalidRequestException;
 import pl.marcelina.productivity_tracker.exception.ResourceNotFoundException;
 import pl.marcelina.productivity_tracker.repository.TaskRepository;
 import pl.marcelina.productivity_tracker.repository.TimeBlockRepository;
+import pl.marcelina.productivity_tracker.security.CurrentUserProvider;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -33,8 +37,21 @@ class TimeBlockServiceTest {
     @Mock
     private TaskRepository taskRepository;
 
+    @Mock
+    private CurrentUserProvider currentUserProvider;
+
     @InjectMocks
     private TimeBlockService timeBlockService;
+
+    private User testUser;
+
+    @BeforeEach
+    void setUp() {
+        testUser = new User();
+        testUser.setUsername("testuser");
+
+        when(currentUserProvider.getCurrentUser()).thenReturn(testUser);
+    }
 
     private TimeBlockRequestDto validRequest(Long taskId) {
         return new TimeBlockRequestDto(
@@ -65,6 +82,7 @@ class TimeBlockServiceTest {
     @Test
     void createTimeBlock_shouldThrowException_whenEndTimeEqualsStartTime() {
         LocalTime sameTime = LocalTime.of(9, 0);
+
         TimeBlockRequestDto requestDto = new TimeBlockRequestDto(
                 LocalDate.of(2026, 9, 10),
                 sameTime,
@@ -75,6 +93,8 @@ class TimeBlockServiceTest {
 
         assertThatThrownBy(() -> timeBlockService.createTimeBlock(requestDto))
                 .isInstanceOf(InvalidRequestException.class);
+
+        verify(timeBlockRepository, never()).save(any());
     }
 
     @Test
@@ -84,10 +104,15 @@ class TimeBlockServiceTest {
         when(timeBlockRepository.save(any(TimeBlock.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
-        TimeBlockResponseDto result = timeBlockService.createTimeBlock(requestDto);
+        TimeBlockResponseDto result =
+                timeBlockService.createTimeBlock(requestDto);
 
         assertThat(result.taskId()).isNull();
-        verify(taskRepository, never()).findById(any());
+
+        verify(taskRepository, never()).findByIdAndUser(any(), any());
+        verify(timeBlockRepository).save(argThat(block ->
+                block.getUser() == testUser
+        ));
     }
 
     @Test
@@ -95,21 +120,29 @@ class TimeBlockServiceTest {
         TimeBlockRequestDto requestDto = validRequest(1L);
         Task task = new Task();
 
-        when(taskRepository.findById(1L)).thenReturn(Optional.of(task));
+        when(taskRepository.findByIdAndUser(1L, testUser))
+                .thenReturn(Optional.of(task));
+
         when(timeBlockRepository.save(any(TimeBlock.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
-        TimeBlockResponseDto result = timeBlockService.createTimeBlock(requestDto);
+        TimeBlockResponseDto result =
+                timeBlockService.createTimeBlock(requestDto);
 
         assertThat(result.category()).isEqualTo(Category.NAUKA);
-        verify(taskRepository).findById(1L);
+
+        verify(taskRepository).findByIdAndUser(1L, testUser);
+        verify(timeBlockRepository).save(argThat(block ->
+                block.getUser() == testUser && block.getTask() == task
+        ));
     }
 
     @Test
     void createTimeBlock_shouldThrowException_whenTaskDoesNotExist() {
         TimeBlockRequestDto requestDto = validRequest(99L);
 
-        when(taskRepository.findById(99L)).thenReturn(Optional.empty());
+        when(taskRepository.findByIdAndUser(99L, testUser))
+                .thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> timeBlockService.createTimeBlock(requestDto))
                 .isInstanceOf(ResourceNotFoundException.class);
@@ -122,16 +155,19 @@ class TimeBlockServiceTest {
         TimeBlock timeBlock = new TimeBlock();
         timeBlock.setCategory(Category.SPORT);
 
-        when(timeBlockRepository.findById(1L)).thenReturn(Optional.of(timeBlock));
+        when(timeBlockRepository.findByIdAndUser(1L, testUser))
+                .thenReturn(Optional.of(timeBlock));
 
-        TimeBlockResponseDto result = timeBlockService.getTimeBlockById(1L);
+        TimeBlockResponseDto result =
+                timeBlockService.getTimeBlockById(1L);
 
         assertThat(result.category()).isEqualTo(Category.SPORT);
     }
 
     @Test
     void getTimeBlockById_shouldThrowException_whenDoesNotExist() {
-        when(timeBlockRepository.findById(99L)).thenReturn(Optional.empty());
+        when(timeBlockRepository.findByIdAndUser(99L, testUser))
+                .thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> timeBlockService.getTimeBlockById(99L))
                 .isInstanceOf(ResourceNotFoundException.class);
@@ -147,19 +183,22 @@ class TimeBlockServiceTest {
                 null
         );
 
-        assertThatThrownBy(() -> timeBlockService.updateTimeBlock(1L, requestDto))
+        assertThatThrownBy(() ->
+                timeBlockService.updateTimeBlock(1L, requestDto))
                 .isInstanceOf(InvalidRequestException.class);
 
-        verify(timeBlockRepository, never()).findById(any());
+        verify(timeBlockRepository, never()).findByIdAndUser(any(), any());
     }
 
     @Test
     void updateTimeBlock_shouldThrowException_whenTimeBlockDoesNotExist() {
         TimeBlockRequestDto requestDto = validRequest(null);
 
-        when(timeBlockRepository.findById(99L)).thenReturn(Optional.empty());
+        when(timeBlockRepository.findByIdAndUser(99L, testUser))
+                .thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> timeBlockService.updateTimeBlock(99L, requestDto))
+        assertThatThrownBy(() ->
+                timeBlockService.updateTimeBlock(99L, requestDto))
                 .isInstanceOf(ResourceNotFoundException.class);
 
         verify(timeBlockRepository, never()).save(any());
@@ -167,20 +206,24 @@ class TimeBlockServiceTest {
 
     @Test
     void deleteTimeBlock_shouldDelete_whenExists() {
-        when(timeBlockRepository.existsById(1L)).thenReturn(true);
+        TimeBlock timeBlock = new TimeBlock();
+
+        when(timeBlockRepository.findByIdAndUser(1L, testUser))
+                .thenReturn(Optional.of(timeBlock));
 
         timeBlockService.deleteTimeBlock(1L);
 
-        verify(timeBlockRepository).deleteById(1L);
+        verify(timeBlockRepository).delete(timeBlock);
     }
 
     @Test
     void deleteTimeBlock_shouldThrowException_whenDoesNotExist() {
-        when(timeBlockRepository.existsById(99L)).thenReturn(false);
+        when(timeBlockRepository.findByIdAndUser(99L, testUser))
+                .thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> timeBlockService.deleteTimeBlock(99L))
                 .isInstanceOf(ResourceNotFoundException.class);
 
-        verify(timeBlockRepository, never()).deleteById(any());
+        verify(timeBlockRepository, never()).delete(any(TimeBlock.class));
     }
 }

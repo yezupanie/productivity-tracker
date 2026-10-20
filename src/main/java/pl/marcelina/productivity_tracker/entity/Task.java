@@ -16,6 +16,7 @@ public class Task {
     private Long id;
 
     @ManyToOne(fetch = FetchType.LAZY)
+
     @JoinColumn(name = "goal_id")
     private Goal goal;
 
@@ -49,5 +50,16 @@ public class Task {
 
     public void setGoal(Goal goal) {
         this.goal = goal;
+    }
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "user_id", nullable = false)
+    private User user;
+
+    public User getUser() {
+        return user;
+    }
+
+    public void setUser(User user) {
+        this.user = user;
     }
 }
