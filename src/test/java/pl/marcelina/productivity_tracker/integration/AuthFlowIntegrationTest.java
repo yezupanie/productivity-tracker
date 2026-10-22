@@ -11,7 +11,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
-
+import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
@@ -28,9 +28,12 @@ class AuthFlowIntegrationTest {
     void fullAuthFlow_registerLoginAndAccessProtectedEndpoint() {
         String baseUrl = "http://localhost:" + port;
 
+        String username = "test_" + UUID.randomUUID().toString().replace("-", "").substring(0, 12);
+
         String registerBody = """
-                {"username": "integrationtestuser", "password": "haslo12345"}
-                """;
+        {"username": "%s", "password": "haslo12345"}
+        """.formatted(username);
+
         HttpHeaders jsonHeaders = new HttpHeaders();
         jsonHeaders.setContentType(MediaType.APPLICATION_JSON);
 
@@ -39,6 +42,8 @@ class AuthFlowIntegrationTest {
                 new HttpEntity<>(registerBody, jsonHeaders),
                 String.class
         );
+        System.out.println("Registration status: " + registerResponse.getStatusCode());
+        System.out.println("Registration body: " + registerResponse.getBody());
         assertThat(registerResponse.getStatusCode()).isEqualTo(HttpStatus.CREATED);
 
         ResponseEntity<String> loginResponse = restTemplate.postForEntity(
