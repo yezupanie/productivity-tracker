@@ -1,4 +1,5 @@
 import { NavLink, Outlet } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext.jsx';
 
 const links = [
   { to: '/', label: 'Pulpit', end: true },
@@ -9,7 +10,8 @@ const links = [
 ];
 
 export default function Layout() {
-  return (
+   const { logout } = useAuth();
+   return (
     <>
       <header className="topbar">
         <strong className="brand">Productivity Tracker</strong>
@@ -21,6 +23,9 @@ export default function Layout() {
             </NavLink>
           ))}
         </nav>
+        <button className="btn secondary small" onClick={logout}>
+          Wyloguj
+        </button>
       </header>
 
       <main className="container">
