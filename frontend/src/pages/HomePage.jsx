@@ -1,21 +1,162 @@
 import { useEffect, useState } from 'react';
-import { apiRequest } from '../api/apiClient.js';
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  Legend,
+  Pie,
+  PieChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
+import { getDailySummary, getRecommendations, getWeeklySummary } from '../api/analytics.js';
+import { CATEGORIES } from '../config/resources.js';
+
+const COLORS = ['#4f46e5', '#16a34a', '#f59e0b', '#06b6d4', '#9ca3af'];
+
+function toChartData(timeByCategory) {
+  return (timeByCategory ?? []).map((item) => {
+    const index = CATEGORIES.findIndex((c) => c.value === item.category);
+    return {
+      name: index >= 0 ? CATEGORIES[index].label : item.category,
+      minutes: item.totalMinutes,
+      color: COLORS[index >= 0 ? index : COLORS.length - 1],
+    };
+  });
+}
+
+function todayIso() {
+  return new Date().toLocaleDateString('sv-SE');
+}
+
+function sumMinutes(data) {
+  return data.reduce((sum, d) => sum + d.minutes, 0);
+}
 
 export default function HomePage() {
-  const [status, setStatus] = useState('sprawdzanie...');
+  const [date, setDate] = useState(todayIso);
+  const [daily, setDaily] = useState(null);
+  const [weekly, setWeekly] = useState(null);
+  const [recommendations, setRecommendations] = useState([]);
+  const [error, setError] = useState(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    apiRequest('/actuator/health')
-      .then((data) => setStatus(data.status))
-      .catch((error) => setStatus(`błąd: ${error.message}`));
-  }, []);
+    let cancelled = false;
+    setLoading(true);
+    setError(null);
+
+    Promise.all([getDailySummary(date), getWeeklySummary(date), getRecommendations()])
+      .then(([d, w, r]) => {
+        if (cancelled) return;
+        setDaily(d);
+        setWeekly(w);
+        setRecommendations(r ?? []);
+      })
+      .catch((err) => {
+        if (!cancelled) setError(err.message);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [date]);
+
+  const dailyData = toChartData(daily?.timeByCategory);
+  const weeklyData = toChartData(weekly?.timeByCategory);
 
   return (
     <section>
-      <h1>Pulpit</h1>
-      <p>
-        Status backendu: <strong>{status}</strong>
-      </p>
+      <div className="page-head">
+        <h1>Pulpit</h1>
+        <div className="date-picker">
+          <label htmlFor="date">Dzień:</label>
+          <input
+            id="date"
+            type="date"
+            value={date}
+            onChange={(e) => e.target.value && setDate(e.target.value)}
+          />
+        </div>
+      </div>
+
+      {error && <div className="error">{error}</div>}
+      {loading && <p className="muted">Ładowanie...</p>}
+
+      <div className="dashboard-grid">
+        <div className="card">
+          <h2>Czas w dniu {date}</h2>
+          {dailyData.length === 0 ? (
+            <p className="muted">Brak danych dla tego dnia.</p>
+          ) : (
+            <>
+              <p className="muted">Razem: {sumMinutes(dailyData)} min</p>
+              <div className="chart-box">
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie data={dailyData} dataKey="minutes" nameKey="name" label>
+                      {dailyData.map((entry) => (
+                        <Cell key={entry.name} fill={entry.color} />
+                      ))}
+                    </Pie>
+                    <Tooltip formatter={(value) => `${value} min`} />
+                    <Legend />
+                  </PieChart>
+                </ResponsiveContainer>
+              </div>
+            </>
+          )}
+        </div>
+
+        <div className="card">
+          <h2>
+            Tydzień {weekly ? `${weekly.weekStart} – ${weekly.weekEnd}` : ''}
+          </h2>
+          {weeklyData.length === 0 ? (
+            <p className="muted">Brak danych dla tego tygodnia.</p>
+          ) : (
+            <>
+              <p className="muted">Razem: {sumMinutes(weeklyData)} min</p>
+              <div className="chart-box">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={weeklyData}>
+                    <CartesianGrid strokeDasharray="3 3" />
+                    <XAxis dataKey="name" />
+                    <YAxis />
+                    <Tooltip formatter={(value) => `${value} min`} />
+                    <Bar dataKey="minutes" name="Minuty">
+                      {weeklyData.map((entry) => (
+                        <Cell key={entry.name} fill={entry.color} />
+                      ))}
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </>
+          )}
+        </div>
+      </div>
+
+      <div className="card">
+        <h2>Rekomendacje</h2>
+        {recommendations.length === 0 ? (
+          <p className="muted">Brak rekomendacji.</p>
+        ) : (
+          <ul className="reco-list">
+            {recommendations.map((r, index) => (
+              <li key={`${r.type}-${index}`}>
+                <span className="tag">{r.type}</span> {r.message}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
     </section>
   );
 }

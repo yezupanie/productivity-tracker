@@ -32,3 +32,11 @@ input, select, textarea { padding: .5rem; border: 1px solid var(--border); borde
 .muted { color: var(--muted); }
 .auth-card { max-width: 380px; margin: 4rem auto; }
 @media (max-width: 600px) { .container { padding: .75rem; } }
+.date-picker { display: flex; align-items: center; gap: .5rem; }
+.date-picker input { width: auto; }
+.dashboard-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1rem; }
+.dashboard-grid > * { min-width: 0; }
+.chart-box { height: 300px; }
+.reco-list { margin: 0; padding-left: 1.2rem; }
+.reco-list li { margin-bottom: .5rem; }
+.tag { display: inline-block; padding: .1rem .5rem; border-radius: 999px; background: #eef2ff; color: var(--primary); font-size: .75rem; font-weight: 600; }
