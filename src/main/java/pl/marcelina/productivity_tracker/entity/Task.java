@@ -1,12 +1,10 @@
 package pl.marcelina.productivity_tracker.entity;
 
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.FetchType;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.ManyToOne;
+import jakarta.persistence.*;
+import pl.marcelina.productivity_tracker.entity.enums.Category;
+import pl.marcelina.productivity_tracker.entity.enums.Priority;
+
+import java.time.LocalDate;
 
 @Entity
 public class Task {
@@ -23,7 +21,13 @@ public class Task {
     private String title;
 
     private String description;
+    @Enumerated(EnumType.STRING)
+    private Category category;
 
+    @Enumerated(EnumType.STRING)
+    private Priority priority;
+
+    private LocalDate deadline;
     public Long getId() {
         return id;
     }
@@ -61,5 +65,29 @@ public class Task {
 
     public void setUser(User user) {
         this.user = user;
+    }
+
+    public Category getCategory() {
+        return category;
+    }
+
+    public Priority getPriority() {
+        return priority;
+    }
+
+    public LocalDate getDeadline() {
+        return deadline;
+    }
+
+    public void setCategory(Category category) {
+        this.category = category;
+    }
+
+    public void setPriority(Priority priority) {
+        this.priority = priority;
+    }
+
+    public void setDeadline(LocalDate deadline) {
+        this.deadline = deadline;
     }
 }

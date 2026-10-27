@@ -16,6 +16,7 @@ import pl.marcelina.productivity_tracker.exception.ResourceNotFoundException;
 import pl.marcelina.productivity_tracker.repository.GoalRepository;
 import pl.marcelina.productivity_tracker.repository.TaskRepository;
 import pl.marcelina.productivity_tracker.security.CurrentUserProvider;
+
 import java.util.List;
 import java.util.Optional;
 
@@ -91,7 +92,7 @@ class TaskServiceTest {
     @Test
     void createTask_shouldReturnSavedTask_whenNoGoalProvided() {
         TaskRequestDto requestDto =
-                new TaskRequestDto("Trening", "Bieganie 5km", null);
+                new TaskRequestDto("Trening", "Bieganie 5km", null, null, null, null);
 
         when(taskRepository.save(any(Task.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
@@ -109,7 +110,7 @@ class TaskServiceTest {
     @Test
     void createTask_shouldAssignGoal_whenGoalIdProvided() {
         TaskRequestDto requestDto =
-                new TaskRequestDto("Rozdzial 5", "Przeczytac", 1L);
+                new TaskRequestDto("Rozdzial 5", "Przeczytac", 1L, null, null, null);
 
         Goal goal = new Goal();
 
@@ -122,6 +123,7 @@ class TaskServiceTest {
         TaskResponseDto result = taskService.createTask(requestDto);
 
         assertThat(result.title()).isEqualTo("Rozdzial 5");
+
         verify(goalRepository).findByIdAndUser(1L, testUser);
         verify(taskRepository).save(argThat(task ->
                 task.getUser() == testUser && task.getGoal() == goal
@@ -131,7 +133,7 @@ class TaskServiceTest {
     @Test
     void createTask_shouldThrowException_whenGoalDoesNotExist() {
         TaskRequestDto requestDto =
-                new TaskRequestDto("Rozdzial 5", "Przeczytac", 99L);
+                new TaskRequestDto("Rozdzial 5", "Przeczytac", 99L, null, null, null);
 
         when(goalRepository.findByIdAndUser(99L, testUser))
                 .thenReturn(Optional.empty());
@@ -149,7 +151,7 @@ class TaskServiceTest {
         existingTask.setDescription("Stary opis");
 
         TaskRequestDto requestDto =
-                new TaskRequestDto("Nowy tytul", "Nowy opis", null);
+                new TaskRequestDto("Nowy tytul", "Nowy opis", null, null, null, null);
 
         when(taskRepository.findByIdAndUser(1L, testUser))
                 .thenReturn(Optional.of(existingTask));
@@ -165,7 +167,7 @@ class TaskServiceTest {
     @Test
     void updateTask_shouldThrowException_whenTaskDoesNotExist() {
         TaskRequestDto requestDto =
-                new TaskRequestDto("Tytul", "Opis", null);
+                new TaskRequestDto("Tytul", "Opis", null, null, null, null);
 
         when(taskRepository.findByIdAndUser(99L, testUser))
                 .thenReturn(Optional.empty());

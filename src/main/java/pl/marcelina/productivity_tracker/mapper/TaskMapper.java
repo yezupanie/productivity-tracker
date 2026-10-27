@@ -13,7 +13,10 @@ public class TaskMapper {
                 task.getId(),
                 task.getTitle(),
                 task.getDescription(),
-                goalId
+                goalId,
+                task.getCategory(),
+                task.getPriority(),
+                task.getDeadline()
         );
     }
 
@@ -21,6 +24,10 @@ public class TaskMapper {
         Task task = new Task();
         task.setTitle(dto.title());
         task.setDescription(dto.description());
+        task.setCategory(dto.category());
+        task.setPriority(dto.priority());
+        task.setDeadline(dto.deadline());
+
         return task;
     }
 }

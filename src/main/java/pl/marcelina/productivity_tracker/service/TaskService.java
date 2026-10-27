@@ -78,9 +78,11 @@ public class TaskService {
 
         task.setTitle(requestDto.title());
         task.setDescription(requestDto.description());
+        task.setCategory(requestDto.category());
+        task.setPriority(requestDto.priority());
+        task.setDeadline(requestDto.deadline());
 
         assignGoalIfPresent(task, requestDto.goalId(), currentUser);
-
         Task updatedTask = taskRepository.save(task);
 
         return TaskMapper.toResponseDto(updatedTask);
