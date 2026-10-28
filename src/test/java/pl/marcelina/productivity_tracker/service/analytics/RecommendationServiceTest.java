@@ -7,6 +7,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import pl.marcelina.productivity_tracker.dto.analytics.RecommendationDto;
+import pl.marcelina.productivity_tracker.entity.ActivityLog;
 import pl.marcelina.productivity_tracker.entity.Goal;
 import pl.marcelina.productivity_tracker.entity.Task;
 import pl.marcelina.productivity_tracker.entity.TimeBlock;
@@ -24,6 +25,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -57,9 +60,16 @@ class RecommendationServiceTest {
         when(currentUserProvider.getCurrentUser()).thenReturn(testUser);
     }
 
+    private ActivityLog buildActivityLog(LocalDate date, int minutes, Category category) {
+        ActivityLog log = new ActivityLog();
+        log.setDate(date);
+        log.setDurationMinutes(minutes);
+        log.setCategory(category);
+        return log;
+    }
+
     @Test
     void getRecommendations_shouldReturnEmptyList_whenNoActivityAtAllInWindow() {
-        when(timeBlockRepository.findByUserAndDateBetween(any(), any(), any())).thenReturn(List.of());
         when(activityLogRepository.findByUserAndDateBetween(any(), any(), any())).thenReturn(List.of());
         when(goalRepository.findByUser(testUser)).thenReturn(List.of());
 
@@ -69,15 +79,10 @@ class RecommendationServiceTest {
     }
 
     @Test
-    void getRecommendations_shouldFlagNeglectedCategories_whenOnlyOneCategoryIsActive() {
-        TimeBlock naukaBlock = new TimeBlock();
-        naukaBlock.setDate(LocalDate.now());
-        naukaBlock.setStartTime(LocalTime.of(9, 0));
-        naukaBlock.setEndTime(LocalTime.of(10, 0));
-        naukaBlock.setCategory(Category.NAUKA);
+    void getRecommendations_shouldFlagNeglectedCategories_whenOnlyOneCategoryHasActivity() {
+        ActivityLog naukaLog = buildActivityLog(LocalDate.now(), 60, Category.NAUKA);
 
-        when(timeBlockRepository.findByUserAndDateBetween(any(), any(), any())).thenReturn(List.of(naukaBlock));
-        when(activityLogRepository.findByUserAndDateBetween(any(), any(), any())).thenReturn(List.of());
+        when(activityLogRepository.findByUserAndDateBetween(any(), any(), any())).thenReturn(List.of(naukaLog));
         when(goalRepository.findByUser(testUser)).thenReturn(List.of());
 
         List<RecommendationDto> result = recommendationService.getRecommendations();
@@ -93,12 +98,22 @@ class RecommendationServiceTest {
     }
 
     @Test
+    void getRecommendations_shouldIgnoreTimeBlocks_whenCheckingNeglectedCategories() {
+        when(activityLogRepository.findByUserAndDateBetween(any(), any(), any())).thenReturn(List.of());
+        when(goalRepository.findByUser(testUser)).thenReturn(List.of());
+
+        List<RecommendationDto> result = recommendationService.getRecommendations();
+
+        assertThat(result).isEmpty();
+        verify(timeBlockRepository, never()).findByUserAndDateBetween(any(), any(), any());
+    }
+
+    @Test
     void getRecommendations_shouldFlagGoal_whenDeadlineApproachingAndNoRelatedTasks() {
         Goal goal = new Goal();
         goal.setTitle("Nauczyć się Springa");
         goal.setDeadline(LocalDate.now().plusDays(3));
 
-        when(timeBlockRepository.findByUserAndDateBetween(any(), any(), any())).thenReturn(List.of());
         when(activityLogRepository.findByUserAndDateBetween(any(), any(), any())).thenReturn(List.of());
         when(goalRepository.findByUser(testUser)).thenReturn(List.of(goal));
         when(taskRepository.findByGoalAndUser(goal, testUser)).thenReturn(List.of());
@@ -125,7 +140,6 @@ class RecommendationServiceTest {
         oldBlock.setEndTime(LocalTime.of(10, 0));
         oldBlock.setCategory(Category.NAUKA);
 
-        when(timeBlockRepository.findByUserAndDateBetween(any(), any(), any())).thenReturn(List.of());
         when(activityLogRepository.findByUserAndDateBetween(any(), any(), any())).thenReturn(List.of());
         when(goalRepository.findByUser(testUser)).thenReturn(List.of(goal));
         when(taskRepository.findByGoalAndUser(goal, testUser)).thenReturn(List.of(task));
@@ -153,7 +167,6 @@ class RecommendationServiceTest {
         recentBlock.setEndTime(LocalTime.of(10, 0));
         recentBlock.setCategory(Category.NAUKA);
 
-        when(timeBlockRepository.findByUserAndDateBetween(any(), any(), any())).thenReturn(List.of());
         when(activityLogRepository.findByUserAndDateBetween(any(), any(), any())).thenReturn(List.of());
         when(goalRepository.findByUser(testUser)).thenReturn(List.of(goal));
         when(taskRepository.findByGoalAndUser(goal, testUser)).thenReturn(List.of(task));
@@ -172,7 +185,6 @@ class RecommendationServiceTest {
         goal.setTitle("Cel odległy");
         goal.setDeadline(LocalDate.now().plusDays(30));
 
-        when(timeBlockRepository.findByUserAndDateBetween(any(), any(), any())).thenReturn(List.of());
         when(activityLogRepository.findByUserAndDateBetween(any(), any(), any())).thenReturn(List.of());
         when(goalRepository.findByUser(testUser)).thenReturn(List.of(goal));
 
@@ -181,5 +193,18 @@ class RecommendationServiceTest {
         assertThat(result)
                 .extracting(RecommendationDto::type)
                 .doesNotContain("GOAL_DEADLINE_APPROACHING");
+    }
+
+    @Test
+    void getRecommendations_shouldSkipGoal_whenGoalHasNoDeadline() {
+        Goal goal = new Goal();
+        goal.setTitle("Cel bez terminu");
+
+        when(activityLogRepository.findByUserAndDateBetween(any(), any(), any())).thenReturn(List.of());
+        when(goalRepository.findByUser(testUser)).thenReturn(List.of(goal));
+
+        List<RecommendationDto> result = recommendationService.getRecommendations();
+
+        assertThat(result).isEmpty();
     }
 }

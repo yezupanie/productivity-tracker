@@ -5,7 +5,6 @@ import pl.marcelina.productivity_tracker.dto.analytics.RecommendationDto;
 import pl.marcelina.productivity_tracker.entity.ActivityLog;
 import pl.marcelina.productivity_tracker.entity.Goal;
 import pl.marcelina.productivity_tracker.entity.Task;
-import pl.marcelina.productivity_tracker.entity.TimeBlock;
 import pl.marcelina.productivity_tracker.entity.User;
 import pl.marcelina.productivity_tracker.entity.enums.Category;
 import pl.marcelina.productivity_tracker.repository.ActivityLogRepository;
@@ -59,11 +58,9 @@ public class RecommendationService {
         LocalDate today = LocalDate.now();
         LocalDate windowStart = today.minusDays(NEGLECTED_CATEGORY_WINDOW_DAYS);
 
-        List<TimeBlock> blocks = timeBlockRepository.findByUserAndDateBetween(currentUser, windowStart, today);
         List<ActivityLog> logs = activityLogRepository.findByUserAndDateBetween(currentUser, windowStart, today);
 
         Set<Category> activeCategories = new HashSet<>();
-        blocks.forEach(block -> activeCategories.add(block.getCategory()));
         logs.forEach(log -> activeCategories.add(log.getCategory()));
 
         if (activeCategories.isEmpty()) {
@@ -89,6 +86,7 @@ public class RecommendationService {
         LocalDate lookbackStart = today.minusDays(ACTIVITY_LOOKBACK_DAYS);
 
         List<Goal> upcomingGoals = goalRepository.findByUser(currentUser).stream()
+                .filter(goal -> goal.getDeadline() != null)
                 .filter(goal -> !goal.getDeadline().isBefore(today))
                 .filter(goal -> !goal.getDeadline().isAfter(deadlineThreshold))
                 .toList();
@@ -98,18 +96,18 @@ public class RecommendationService {
         for (Goal goal : upcomingGoals) {
             List<Task> relatedTasks = taskRepository.findByGoalAndUser(goal, currentUser);
 
-            boolean hasRecentActivity = relatedTasks.stream()
+            boolean hasRecentPlannedBlock = relatedTasks.stream()
                     .anyMatch(task -> !timeBlockRepository.findByTaskAndUser(task, currentUser).stream()
                             .filter(timeBlock -> !timeBlock.getDate().isBefore(lookbackStart))
                             .toList()
                             .isEmpty());
 
-            if (relatedTasks.isEmpty() || !hasRecentActivity) {
+            if (relatedTasks.isEmpty() || !hasRecentPlannedBlock) {
                 recommendations.add(new RecommendationDto(
                         "GOAL_DEADLINE_APPROACHING",
                         "Cel \"" + goal.getTitle() + "\" ma termin " + goal.getDeadline()
-                                + ", ale brak powiązanej aktywności w ciągu ostatnich "
-                                + ACTIVITY_LOOKBACK_DAYS + " dni."
+                                + ", ale żadne zadanie powiązane z tym celem nie ma bloku czasowego od "
+                                + lookbackStart + "."
                 ));
             }
         }

@@ -49,7 +49,12 @@ class SummaryServiceTest {
         when(currentUserProvider.getCurrentUser()).thenReturn(testUser);
     }
 
-    private TimeBlock buildTimeBlock(LocalDate date, LocalTime start, LocalTime end, Category category) {
+    private TimeBlock buildTimeBlock(
+            LocalDate date,
+            LocalTime start,
+            LocalTime end,
+            Category category
+    ) {
         TimeBlock timeBlock = new TimeBlock();
         timeBlock.setDate(date);
         timeBlock.setStartTime(start);
@@ -58,7 +63,11 @@ class SummaryServiceTest {
         return timeBlock;
     }
 
-    private ActivityLog buildActivityLog(LocalDate date, int durationMinutes, Category category) {
+    private ActivityLog buildActivityLog(
+            LocalDate date,
+            int durationMinutes,
+            Category category
+    ) {
         ActivityLog activityLog = new ActivityLog();
         activityLog.setDate(date);
         activityLog.setDurationMinutes(durationMinutes);
@@ -67,11 +76,11 @@ class SummaryServiceTest {
     }
 
     @Test
-    void getDailySummary_shouldReturnEmptyList_whenNoEntriesExist() {
+    void getDailySummary_shouldReturnEmptyList_whenNoActivitiesExist() {
         LocalDate date = LocalDate.of(2026, 10, 20);
 
-        when(timeBlockRepository.findByUserAndDate(testUser, date)).thenReturn(List.of());
-        when(activityLogRepository.findByUserAndDate(testUser, date)).thenReturn(List.of());
+        when(activityLogRepository.findByUserAndDate(testUser, date))
+                .thenReturn(List.of());
 
         DailySummaryDto result = summaryService.getDailySummary(date);
 
@@ -80,33 +89,40 @@ class SummaryServiceTest {
     }
 
     @Test
-    void getDailySummary_shouldSumTimeBlockAndActivityLog_whenSameCategory() {
+    void getDailySummary_shouldCountOnlyActivity_whenTimeBlockHasSameCategory() {
         LocalDate date = LocalDate.of(2026, 10, 20);
 
-        TimeBlock timeBlock = buildTimeBlock(date, LocalTime.of(9, 0), LocalTime.of(10, 30), Category.NAUKA);
+        TimeBlock timeBlock = buildTimeBlock(
+                date,
+                LocalTime.of(9, 0),
+                LocalTime.of(10, 30),
+                Category.NAUKA
+        );
+
         ActivityLog activityLog = buildActivityLog(date, 45, Category.NAUKA);
 
-        when(timeBlockRepository.findByUserAndDate(testUser, date)).thenReturn(List.of(timeBlock));
-        when(activityLogRepository.findByUserAndDate(testUser, date)).thenReturn(List.of(activityLog));
+        when(activityLogRepository.findByUserAndDate(testUser, date))
+                .thenReturn(List.of(activityLog));
 
         DailySummaryDto result = summaryService.getDailySummary(date);
 
         assertThat(result.timeByCategory()).hasSize(1);
+
         CategoryDurationDto entry = result.timeByCategory().get(0);
+
         assertThat(entry.category()).isEqualTo(Category.NAUKA);
-        assertThat(entry.totalMinutes()).isEqualTo(135);
+        assertThat(entry.totalMinutes()).isEqualTo(45);
     }
 
     @Test
-    void getDailySummary_shouldReturnSeparateEntries_whenDifferentCategories() {
+    void getDailySummary_shouldReturnSeparateEntries_whenActivitiesHaveDifferentCategories() {
         LocalDate date = LocalDate.of(2026, 10, 20);
 
-        TimeBlock naukaBlock = buildTimeBlock(date, LocalTime.of(9, 0), LocalTime.of(10, 0), Category.NAUKA);
-        TimeBlock sportBlock = buildTimeBlock(date, LocalTime.of(18, 0), LocalTime.of(19, 0), Category.SPORT);
+        ActivityLog studyLog = buildActivityLog(date, 60, Category.NAUKA);
+        ActivityLog sportLog = buildActivityLog(date, 30, Category.SPORT);
 
-        when(timeBlockRepository.findByUserAndDate(testUser, date))
-                .thenReturn(List.of(naukaBlock, sportBlock));
-        when(activityLogRepository.findByUserAndDate(testUser, date)).thenReturn(List.of());
+        when(activityLogRepository.findByUserAndDate(testUser, date))
+                .thenReturn(List.of(studyLog, sportLog));
 
         DailySummaryDto result = summaryService.getDailySummary(date);
 
@@ -117,15 +133,29 @@ class SummaryServiceTest {
     }
 
     @Test
+    void getDailySummary_shouldIgnoreTimeBlocks_whenNoActivitiesExist() {
+        LocalDate date = LocalDate.of(2026, 10, 20);
+
+        // Istnieje plan, ale nie ma zarejestrowanej aktywności.
+        // Podsumowanie wykonania powinno być puste.
+
+        when(activityLogRepository.findByUserAndDate(testUser, date))
+                .thenReturn(List.of());
+
+        DailySummaryDto result = summaryService.getDailySummary(date);
+
+        assertThat(result.timeByCategory()).isEmpty();
+    }
+
+    @Test
     void getWeeklySummary_shouldUseMondayToSundayRange_regardlessOfGivenDayOfWeek() {
         LocalDate wednesday = LocalDate.of(2026, 10, 21);
         LocalDate expectedMonday = LocalDate.of(2026, 10, 19);
         LocalDate expectedSunday = LocalDate.of(2026, 10, 25);
 
-        when(timeBlockRepository.findByUserAndDateBetween(testUser, expectedMonday, expectedSunday))
-                .thenReturn(List.of());
-        when(activityLogRepository.findByUserAndDateBetween(testUser, expectedMonday, expectedSunday))
-                .thenReturn(List.of());
+        when(activityLogRepository.findByUserAndDateBetween(
+                testUser, expectedMonday, expectedSunday
+        )).thenReturn(List.of());
 
         WeeklySummaryDto result = summaryService.getWeeklySummary(wednesday);
 
@@ -135,23 +165,27 @@ class SummaryServiceTest {
     }
 
     @Test
-    void getWeeklySummary_shouldAggregateEntriesAcrossMultipleDaysInWeek() {
+    void getWeeklySummary_shouldAggregateActivitiesAcrossMultipleDaysInWeek() {
+        LocalDate wednesday = LocalDate.of(2026, 10, 21);
         LocalDate monday = LocalDate.of(2026, 10, 19);
         LocalDate sunday = LocalDate.of(2026, 10, 25);
-        LocalDate wednesday = LocalDate.of(2026, 10, 21);
         LocalDate friday = LocalDate.of(2026, 10, 23);
 
-        TimeBlock mondayBlock = buildTimeBlock(wednesday, LocalTime.of(9, 0), LocalTime.of(9, 30), Category.PRACA_TWORCZA);
-        ActivityLog fridayLog = buildActivityLog(friday, 30, Category.PRACA_TWORCZA);
+        ActivityLog wednesdayLog =
+                buildActivityLog(wednesday, 30, Category.PRACA_TWORCZA);
+        ActivityLog fridayLog =
+                buildActivityLog(friday, 30, Category.PRACA_TWORCZA);
 
-        when(timeBlockRepository.findByUserAndDateBetween(testUser, monday, sunday))
-                .thenReturn(List.of(mondayBlock));
-        when(activityLogRepository.findByUserAndDateBetween(testUser, monday, sunday))
-                .thenReturn(List.of(fridayLog));
+        when(activityLogRepository.findByUserAndDateBetween(
+                testUser, monday, sunday
+        )).thenReturn(List.of(wednesdayLog, fridayLog));
 
         WeeklySummaryDto result = summaryService.getWeeklySummary(wednesday);
 
         assertThat(result.timeByCategory()).hasSize(1);
+        assertThat(result.timeByCategory().get(0).category())
+                .isEqualTo(Category.PRACA_TWORCZA);
         assertThat(result.timeByCategory().get(0).totalMinutes()).isEqualTo(60);
     }
+
 }
