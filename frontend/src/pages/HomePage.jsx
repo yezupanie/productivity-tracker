@@ -91,7 +91,7 @@ export default function HomePage() {
 
       <div className="dashboard-grid">
         <div className="card">
-          <h2>Czas w dniu {date}</h2>
+         <h2>Wykonany czas w dniu {date}</h2>
           {dailyData.length === 0 ? (
             <p className="muted">Brak danych dla tego dnia.</p>
           ) : (
@@ -116,7 +116,7 @@ export default function HomePage() {
 
         <div className="card">
           <h2>
-            Tydzień {weekly ? `${weekly.weekStart} – ${weekly.weekEnd}` : ''}
+             Wykonany czas, tydzień {weekly ? `${weekly.weekStart} – ${weekly.weekEnd}` : ''}
           </h2>
           {weeklyData.length === 0 ? (
             <p className="muted">Brak danych dla tego tygodnia.</p>
