@@ -12,7 +12,14 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { getDailySummary, getRecommendations, getWeeklySummary } from '../api/analytics.js';
+import {
+  getDailyComparison,
+  getDailySummary,
+  getRecommendations,
+  getWeeklyComparison,
+  getWeeklySummary,
+} from '../api/analytics.js';
+import PlanVsActualChart from '../components/PlanVsActualChart.jsx';
 import { CATEGORIES } from '../config/resources.js';
 
 const COLORS = ['#4f46e5', '#16a34a', '#f59e0b', '#06b6d4', '#9ca3af'];
@@ -40,6 +47,9 @@ export default function HomePage() {
   const [date, setDate] = useState(todayIso);
   const [daily, setDaily] = useState(null);
   const [weekly, setWeekly] = useState(null);
+  const [comparisonDaily, setComparisonDaily] = useState(null);
+  const [comparisonWeekly, setComparisonWeekly] = useState(null);
+  const [scope, setScope] = useState('daily');
   const [recommendations, setRecommendations] = useState([]);
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -49,12 +59,20 @@ export default function HomePage() {
     setLoading(true);
     setError(null);
 
-    Promise.all([getDailySummary(date), getWeeklySummary(date), getRecommendations()])
-      .then(([d, w, r]) => {
+    Promise.all([
+      getDailySummary(date),
+      getWeeklySummary(date),
+      getRecommendations(),
+      getDailyComparison(date),
+      getWeeklyComparison(date),
+    ])
+      .then(([d, w, r, cd, cw]) => {
         if (cancelled) return;
         setDaily(d);
         setWeekly(w);
         setRecommendations(r ?? []);
+        setComparisonDaily(cd);
+        setComparisonWeekly(cw);
       })
       .catch((err) => {
         if (!cancelled) setError(err.message);
@@ -91,7 +109,7 @@ export default function HomePage() {
 
       <div className="dashboard-grid">
         <div className="card">
-         <h2>Wykonany czas w dniu {date}</h2>
+          <h2>Wykonany czas w dniu {date}</h2>
           {dailyData.length === 0 ? (
             <p className="muted">Brak danych dla tego dnia.</p>
           ) : (
@@ -116,7 +134,7 @@ export default function HomePage() {
 
         <div className="card">
           <h2>
-             Wykonany czas, tydzień {weekly ? `${weekly.weekStart} – ${weekly.weekEnd}` : ''}
+            Wykonany czas, tydzień {weekly ? `${weekly.weekStart} – ${weekly.weekEnd}` : ''}
           </h2>
           {weeklyData.length === 0 ? (
             <p className="muted">Brak danych dla tego tygodnia.</p>
@@ -141,6 +159,27 @@ export default function HomePage() {
             </>
           )}
         </div>
+      </div>
+
+      <div className="card">
+        <div className="page-head">
+          <h2>Plan a wykonanie</h2>
+          <div className="toggle">
+            <button
+              className={scope === 'daily' ? 'btn small' : 'btn small secondary'}
+              onClick={() => setScope('daily')}
+            >
+              Dzień
+            </button>
+            <button
+              className={scope === 'weekly' ? 'btn small' : 'btn small secondary'}
+              onClick={() => setScope('weekly')}
+            >
+              Tydzień
+            </button>
+          </div>
+        </div>
+        <PlanVsActualChart comparison={scope === 'daily' ? comparisonDaily : comparisonWeekly} />
       </div>
 
       <div className="card">

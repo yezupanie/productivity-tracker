@@ -8,3 +8,9 @@ export const getWeeklySummary = (date) =>
 
 export const getRecommendations = () =>
   apiRequest('/analytics/recommendations');
+
+export const getDailyComparison = (date) =>
+  apiRequest(`/analytics/comparison/daily?date=${date}`);
+
+export const getWeeklyComparison = (date) =>
+  apiRequest(`/analytics/comparison/weekly?date=${date}`);
