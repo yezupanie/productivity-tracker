@@ -22,7 +22,7 @@ public record GoalRequestDto(
         @Size(max = 200, message = "Opis metryki może mieć maksymalnie 200 znaków")
         String targetMetric,
 
-        @FutureOrPresent(message = "Deadline nie może być datą z przeszłości")
+        @FutureOrPresent(message = "Termin nie może być datą z przeszłości")
         LocalDate deadline
 ) {
 }
