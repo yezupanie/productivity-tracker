@@ -59,6 +59,7 @@ export const RESOURCES = {
       { name: 'date', label: 'Data', type: 'date', required: true },
       { name: 'durationMinutes', label: 'Czas (min)', type: 'number', min: 1, required: true },
       { name: 'category', label: 'Kategoria', type: 'select', options: CATEGORIES, required: true },
+            { name: 'taskId', label: 'Zadanie', type: 'relation', source: '/tasks', labelKey: 'title' },
     ],
   },
 };

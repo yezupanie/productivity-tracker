@@ -14,3 +14,5 @@ export const getDailyComparison = (date) =>
 
 export const getWeeklyComparison = (date) =>
   apiRequest(`/analytics/comparison/weekly?date=${date}`);
+
+export const getGoalProgress = () => apiRequest('/analytics/goal-progress');

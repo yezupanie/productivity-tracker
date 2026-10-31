@@ -20,6 +20,7 @@ import {
   getWeeklySummary,
 } from '../api/analytics.js';
 import PlanVsActualChart from '../components/PlanVsActualChart.jsx';
+import GoalProgressCard from '../components/GoalProgressCard.jsx';
 import { CATEGORIES } from '../config/resources.js';
 
 const COLORS = ['#4f46e5', '#16a34a', '#f59e0b', '#06b6d4', '#9ca3af'];
@@ -184,6 +185,7 @@ export default function HomePage() {
 
       <div className="card">
         <h2>Rekomendacje</h2>
+              <GoalProgressCard />
         {recommendations.length === 0 ? (
           <p className="muted">Brak rekomendacji.</p>
         ) : (
