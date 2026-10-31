@@ -26,6 +26,9 @@ public class ActivityLog {
 
     @Enumerated(EnumType.STRING)
     private Category category;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "task_id")
+    private Task task;
 
     public Long getId() {
         return id;
@@ -65,5 +68,13 @@ public class ActivityLog {
 
     public void setUser(User user) {
         this.user = user;
+    }
+
+    public Task getTask() {
+        return task;
+    }
+
+    public void setTask(Task task) {
+        this.task = task;
     }
 }

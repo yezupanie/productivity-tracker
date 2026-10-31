@@ -14,6 +14,7 @@ import pl.marcelina.productivity_tracker.entity.User;
 import pl.marcelina.productivity_tracker.entity.enums.Category;
 import pl.marcelina.productivity_tracker.exception.ResourceNotFoundException;
 import pl.marcelina.productivity_tracker.repository.ActivityLogRepository;
+import pl.marcelina.productivity_tracker.repository.TaskRepository;
 import pl.marcelina.productivity_tracker.security.CurrentUserProvider;
 
 import java.time.LocalDate;
@@ -34,6 +35,9 @@ class ActivityLogServiceTest {
     @Mock
     private CurrentUserProvider currentUserProvider;
 
+    @Mock
+    private TaskRepository taskRepository;
+
     @InjectMocks
     private ActivityLogService activityLogService;
 
@@ -51,7 +55,8 @@ class ActivityLogServiceTest {
         return new ActivityLogRequestDto(
                 LocalDate.of(2026, 9, 10),
                 90,
-                Category.NAUKA
+                Category.NAUKA,
+                null
         );
     }
 
@@ -131,7 +136,8 @@ class ActivityLogServiceTest {
         ActivityLogRequestDto requestDto = new ActivityLogRequestDto(
                 LocalDate.of(2026, 9, 11),
                 120,
-                Category.SPORT
+                Category.SPORT,
+                null
         );
 
         when(activityLogRepository.findByIdAndUser(1L, testUser))

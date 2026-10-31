@@ -8,6 +8,7 @@ public record ActivityLogResponseDto(
         Long id,
         LocalDate date,
         Integer durationMinutes,
-        Category category
+        Category category,
+        Long taskId
 ) {
 }

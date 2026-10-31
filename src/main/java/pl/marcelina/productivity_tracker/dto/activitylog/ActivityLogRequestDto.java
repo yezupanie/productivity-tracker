@@ -16,7 +16,8 @@ public record ActivityLogRequestDto(
         Integer durationMinutes,
 
         @NotNull(message = "Kategoria jest wymagana")
-        Category category
+        Category category,
 
+        Long taskId
 ) {
 }

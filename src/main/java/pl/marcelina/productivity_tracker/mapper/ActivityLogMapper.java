@@ -11,7 +11,8 @@ public class ActivityLogMapper {
                 activityLog.getId(),
                 activityLog.getDate(),
                 activityLog.getDurationMinutes(),
-                activityLog.getCategory()
+                activityLog.getCategory(),
+                activityLog.getTask() != null ? activityLog.getTask().getId() : null
         );
     }
 
