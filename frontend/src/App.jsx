@@ -5,6 +5,7 @@ import ResourcePage from './components/ResourcePage.jsx';
 import { RESOURCES } from './config/resources.js';
 import HomePage from './pages/HomePage.jsx';
 import LoginPage from './pages/LoginPage.jsx';
+import NotFoundPage from './pages/NotFoundPage.jsx';
 import RegisterPage from './pages/RegisterPage.jsx';
 
 export default function App() {
@@ -12,42 +13,16 @@ export default function App() {
     <Routes>
       <Route path="/login" element={<LoginPage />} />
       <Route path="/register" element={<RegisterPage />} />
-
       <Route element={<ProtectedRoute />}>
         <Route element={<Layout />}>
           <Route path="/" element={<HomePage />} />
-
-          <Route
-            path="/tasks"
-            element={<ResourcePage key="tasks" config={RESOURCES.tasks} />}
-          />
-
-          <Route
-            path="/goals"
-            element={<ResourcePage key="goals" config={RESOURCES.goals} />}
-          />
-
-          <Route
-            path="/time-blocks"
-            element={
-              <ResourcePage
-                key="timeBlocks"
-                config={RESOURCES.timeBlocks}
-              />
-            }
-          />
-
-          <Route
-            path="/activity-logs"
-            element={
-              <ResourcePage
-                key="activityLogs"
-                config={RESOURCES.activityLogs}
-              />
-            }
-          />
+          <Route path="/tasks" element={<ResourcePage key="tasks" config={RESOURCES.tasks} />} />
+          <Route path="/goals" element={<ResourcePage key="goals" config={RESOURCES.goals} />} />
+          <Route path="/time-blocks" element={<ResourcePage key="timeBlocks" config={RESOURCES.timeBlocks} />} />
+          <Route path="/activity-logs" element={<ResourcePage key="activityLogs" config={RESOURCES.activityLogs} />} />
         </Route>
       </Route>
+      <Route path="*" element={<NotFoundPage />} />
     </Routes>
   );
 }

@@ -7,9 +7,21 @@ export const tokenStorage = {
   clear: () => localStorage.removeItem(TOKEN_KEY),
 };
 
+function extractMessage(status, body) {
+  if (body && typeof body === 'object') {
+    if (typeof body.message === 'string') return body.message;
+    if (typeof body.error === 'string') return body.error;
+    const values = Object.values(body);
+    if (values.length > 0 && values.every((v) => typeof v === 'string')) {
+      return values.join('; ');
+    }
+  }
+  return `Błąd żądania (${status})`;
+}
+
 export class ApiError extends Error {
   constructor(status, body) {
-    super(body?.message ?? `Błąd żądania (${status})`);
+    super(extractMessage(status, body));
     this.status = status;
     this.body = body;
   }

@@ -21,6 +21,7 @@ export const RESOURCES = {
   tasks: {
     path: '/tasks',
     title: 'Zadania',
+    sort: { by: 'deadline', direction: 'asc' },
     fields: [
       { name: 'title', label: 'Tytuł', type: 'text', required: true },
       { name: 'description', label: 'Opis', type: 'textarea', list: false },
@@ -33,6 +34,7 @@ export const RESOURCES = {
   goals: {
     path: '/goals',
     title: 'Cele',
+    sort: { by: 'deadline', direction: 'asc' },
     fields: [
       { name: 'title', label: 'Tytuł', type: 'text', required: true },
       { name: 'description', label: 'Opis', type: 'textarea', list: false },
@@ -44,6 +46,7 @@ export const RESOURCES = {
   timeBlocks: {
     path: '/time-blocks',
     title: 'Bloki czasowe',
+    sort: { by: ['date', 'startTime'], direction: 'desc' },
     fields: [
       { name: 'date', label: 'Data', type: 'date', required: true },
       { name: 'startTime', label: 'Początek', type: 'time', required: true },
@@ -55,6 +58,7 @@ export const RESOURCES = {
   activityLogs: {
     path: '/activity-logs',
     title: 'Aktywności',
+    sort: { by: 'date', direction: 'desc' },
     fields: [
       { name: 'date', label: 'Data', type: 'date', required: true },
       { name: 'durationMinutes', label: 'Czas (min)', type: 'number', min: 1, required: true },

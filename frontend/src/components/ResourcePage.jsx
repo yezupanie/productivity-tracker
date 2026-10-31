@@ -3,9 +3,33 @@ import { apiRequest } from '../api/apiClient.js';
 import { createCrud } from '../api/crud.js';
 import ResourceForm from './ResourceForm.jsx';
 
+function isEmpty(value) {
+  return value === null || value === undefined || value === '';
+}
+
+function sortItems(items, sort) {
+  if (!sort) return items;
+  const keys = Array.isArray(sort.by) ? sort.by : [sort.by];
+  const factor = sort.direction === 'desc' ? -1 : 1;
+
+  return [...items].sort((x, y) => {
+    for (const key of keys) {
+      const xv = x[key];
+      const yv = y[key];
+      if (isEmpty(xv) !== isEmpty(yv)) return isEmpty(xv) ? 1 : -1;
+      if (isEmpty(xv)) continue;
+      const result = typeof xv === 'number' && typeof yv === 'number'
+        ? xv - yv
+        : String(xv).localeCompare(String(yv));
+      if (result !== 0) return result * factor;
+    }
+    return 0;
+  });
+}
+
 function renderCell(item, field, relations) {
   const v = item[field.name];
-  if (v === null || v === undefined || v === '') return '—';
+  if (isEmpty(v)) return '—';
   if (field.type === 'relation') {
     const rel = relations[field.name]?.find((r) => r.id === v);
     return rel ? rel[field.labelKey] : v;
@@ -42,6 +66,8 @@ export default function ResourcePage({ config }) {
   useEffect(() => {
     load();
   }, [load]);
+
+  const sortedItems = useMemo(() => sortItems(items, config.sort), [items, config.sort]);
 
   async function handleSubmit(payload) {
     if (editing?.id) await crud.update(editing.id, payload);
@@ -84,7 +110,7 @@ export default function ResourcePage({ config }) {
 
       {loading ? (
         <p className="muted">Ładowanie...</p>
-      ) : items.length === 0 ? (
+      ) : sortedItems.length === 0 ? (
         <p className="muted">Brak danych. Dodaj pierwszy element.</p>
       ) : (
         <div className="table-wrap card">
@@ -96,7 +122,7 @@ export default function ResourcePage({ config }) {
               </tr>
             </thead>
             <tbody>
-              {items.map((item) => (
+              {sortedItems.map((item) => (
                 <tr key={item.id}>
                   {columns.map((c) => <td key={c.name}>{renderCell(item, c, relations)}</td>)}
                   <td className="actions">

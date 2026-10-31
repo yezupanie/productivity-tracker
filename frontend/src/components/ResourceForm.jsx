@@ -22,15 +22,30 @@ function toPayload(fields, values) {
   return payload;
 }
 
-function ErrorBox({ error }) {
-  const details = error.body?.errors;
-  const lines = details && typeof details === 'object'
-    ? Object.entries(details).map(([k, v]) => `${k}: ${v}`)
-    : [];
+function fieldErrors(body) {
+  if (!body || typeof body !== 'object') return [];
+  if (typeof body.message === 'string' || typeof body.error === 'string') return [];
+  const entries = Object.entries(body);
+  return entries.length > 0 && entries.every(([, v]) => typeof v === 'string') ? entries : [];
+}
+
+function ErrorBox({ error, fields }) {
+  const entries = fieldErrors(error.body);
+
+  if (entries.length === 0) {
+    return <div className="error">{error.message}</div>;
+  }
+
   return (
     <div className="error">
-      {error.message}
-      {lines.length > 0 && <ul>{lines.map((l) => <li key={l}>{l}</li>)}</ul>}
+      Popraw dane w formularzu:
+      <ul>
+        {entries.map(([name, message]) => (
+          <li key={name}>
+            {fields.find((f) => f.name === name)?.label ?? name}: {message}
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
@@ -94,7 +109,7 @@ export default function ResourceForm({ config, initial, relations, onSubmit, onC
   return (
     <form className="card" onSubmit={handleSubmit}>
       <h2>{initial?.id ? 'Edycja' : 'Nowy element'}</h2>
-      {error && <ErrorBox error={error} />}
+      {error && <ErrorBox error={error} fields={config.fields} />}
       {config.fields.map((f) => (
         <Field
           key={f.name}

@@ -41,3 +41,11 @@ input, select, textarea { padding: .5rem; border: 1px solid var(--border); borde
 .reco-list li { margin-bottom: .5rem; }
 .tag { display: inline-block; padding: .1rem .5rem; border-radius: 999px; background: #eef2ff; color: var(--primary); font-size: .75rem; font-weight: 600; }
 .toggle { display: flex; gap: .4rem; }
+.info { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; border-radius: 6px; padding: .6rem .8rem; margin-bottom: 1rem; }
+@media (max-width: 600px) {
+  .page-head { align-items: flex-start; }
+  .form-actions { flex-direction: column; }
+  .form-actions .btn { width: 100%; }
+  td.actions { flex-direction: column; }
+  .topbar { gap: .5rem; }
+}

@@ -37,7 +37,14 @@ export function AuthProvider({ children }) {
   }, []);
 
   useEffect(() => {
-    setUnauthorizedHandler(logout);
+    setUnauthorizedHandler(() => {
+      try {
+        sessionStorage.setItem('pt_session_expired', '1');
+      } catch {
+        // brak dostępu do sessionStorage: komunikat zostanie pominięty
+      }
+      logout();
+    });
   }, [logout]);
 
   const value = useMemo(
