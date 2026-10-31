@@ -2,6 +2,7 @@ package pl.marcelina.productivity_tracker.repository;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import pl.marcelina.productivity_tracker.entity.ActivityLog;
+import pl.marcelina.productivity_tracker.entity.Goal;
 import pl.marcelina.productivity_tracker.entity.User;
 
 import java.time.LocalDate;
@@ -17,4 +18,6 @@ public interface ActivityLogRepository extends JpaRepository<ActivityLog, Long> 
     List<ActivityLog> findByUserAndDate(User user, LocalDate date);
 
     List<ActivityLog> findByUserAndDateBetween(User user, LocalDate start, LocalDate end);
+
+    List<ActivityLog> findByUserAndTask_Goal(User user, Goal goal);
 }
